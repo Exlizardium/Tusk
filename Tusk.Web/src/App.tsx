@@ -1,5 +1,7 @@
+import { Button } from '@mui/material'
+
 function App() {
-  return <h1>Tusk</h1>
+  return <Button variant="contained">Tusk</Button>
 }
 
 export default App
