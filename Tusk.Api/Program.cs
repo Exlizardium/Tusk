@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Tusk.Api.Controllers;
 using Tusk.Api.Data;
 using Tusk.Api.Middleware;
 using Tusk.Api.Models;
@@ -79,6 +80,19 @@ builder.Services.AddAuthentication(options =>
         IssuerSigningKey = new SymmetricSecurityKey(
             Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!)
         )
+    };
+
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            if (!context.Request.Headers.ContainsKey("Authorization"))
+            {
+                context.Token = context.Request.Cookies[AuthController.AuthCookieName];
+            }
+
+            return Task.CompletedTask;
+        }
     };
 });
 

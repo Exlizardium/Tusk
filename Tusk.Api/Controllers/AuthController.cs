@@ -16,6 +16,8 @@ namespace Tusk.Api.Controllers
     [ApiController]
     public class AuthController : ControllerBase
     {
+        public const string AuthCookieName = "tusk_auth";
+
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly IConfiguration _configuration;
@@ -29,6 +31,17 @@ namespace Tusk.Api.Controllers
         private string? GetUserId()
         {
             return User.FindFirstValue(ClaimTypes.NameIdentifier);
+        }
+
+        private CookieOptions CreateAuthCookieOptions()
+        {
+            return new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = _configuration.GetValue("Jwt:SecureCookie", true),
+                SameSite = SameSiteMode.Strict,
+                Path = "/"
+            };
         }
 
         [HttpPost("register")]
@@ -74,7 +87,19 @@ namespace Tusk.Api.Controllers
 
             var token = await GenerateJwtTokenAsync(user);
 
+            var cookieOptions = CreateAuthCookieOptions();
+            cookieOptions.Expires = token.Expiration;
+            Response.Cookies.Append(AuthCookieName, token.Token, cookieOptions);
+
             return Ok(token);
+        }
+
+        [HttpPost("logout")]
+        public IActionResult Logout()
+        {
+            Response.Cookies.Delete(AuthCookieName, CreateAuthCookieOptions());
+
+            return NoContent();
         }
 
         [Authorize]

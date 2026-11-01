@@ -82,11 +82,13 @@ On startup the API creates that account with the Admin role; it then logs in lik
 
 ## API overview
 
-All endpoints except register and login need a `Authorization: Bearer <token>` header.
+Login returns a token and also sets it as an `httpOnly` cookie. All endpoints except register, login and logout need that cookie or a `Authorization: Bearer <token>` header. If a request has both, the header is used.
+
+Outside local development the cookie is marked `Secure`, so it needs HTTPS. Set `Jwt__SecureCookie=false` to run over plain HTTP.
 
 | Area | Endpoints |
 |---|---|
-| Auth | `POST /api/auth/register`, `POST /api/auth/login` |
+| Auth | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` |
 | Projects | `/api/projects` |
 | Tickets | `/api/projects/{projectId}/tickets` |
 | My tickets | `GET /api/tickets/mine`, `GET /api/tickets/assigned` |
