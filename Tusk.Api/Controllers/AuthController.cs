@@ -1,11 +1,14 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Tusk.Api.Dtos.Admin;
 using Tusk.Api.Dtos.Auth;
 using Tusk.Api.Models;
+using Tusk.Api.Models.Enums;
 
 namespace Tusk.Api.Controllers
 {
@@ -21,6 +24,11 @@ namespace Tusk.Api.Controllers
             _userManager = userManager;
             _signInManager = signInManager;
             _configuration = configuration;
+        }
+
+        private string? GetUserId()
+        {
+            return User.FindFirstValue(ClaimTypes.NameIdentifier);
         }
 
         [HttpPost("register")]
@@ -67,6 +75,26 @@ namespace Tusk.Api.Controllers
             var token = await GenerateJwtTokenAsync(user);
 
             return Ok(token);
+        }
+
+        [Authorize]
+        [HttpGet("me")]
+        public async Task<IActionResult> GetCurrentUser()
+        {
+            var user = await _userManager.FindByIdAsync(GetUserId()!);
+
+            if (user == null)
+                return Unauthorized();
+
+            var roles = await _userManager.GetRolesAsync(user);
+
+            return Ok(new UserWithRoleDto
+            {
+                Id = user.Id,
+                FullName = $"{user.FirstName} {user.LastName}".Trim(),
+                Email = user.Email!,
+                Role = roles.Count > 0 ? roles.Select(Enum.Parse<RoleType>).Max() : null
+            });
         }
 
         private async Task<AuthResponseDto> GenerateJwtTokenAsync(ApplicationUser user)
