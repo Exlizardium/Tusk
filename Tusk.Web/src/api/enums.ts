@@ -1,0 +1,62 @@
+export const RoleType = {
+  Customer: 0,
+  Agent: 1,
+  Admin: 2,
+} as const
+export type RoleType = (typeof RoleType)[keyof typeof RoleType]
+
+export const TicketStatus = {
+  Open: 0,
+  InProgress: 1,
+  Closed: 3,
+} as const
+export type TicketStatus = (typeof TicketStatus)[keyof typeof TicketStatus]
+
+export const TicketPriority = {
+  Low: 0,
+  Medium: 1,
+  High: 2,
+  Critical: 3,
+} as const
+export type TicketPriority = (typeof TicketPriority)[keyof typeof TicketPriority]
+
+export const TicketCloseReason = {
+  Fixed: 0,
+  Duplicate: 1,
+  WontFix: 2,
+  CannotReproduce: 3,
+  NoResponse: 4,
+} as const
+export type TicketCloseReason = (typeof TicketCloseReason)[keyof typeof TicketCloseReason]
+
+export const roleLabels: Record<RoleType, string> = {
+  [RoleType.Customer]: 'Customer',
+  [RoleType.Agent]: 'Agent',
+  [RoleType.Admin]: 'Admin',
+}
+
+export const ticketStatusLabels: Record<TicketStatus, string> = {
+  [TicketStatus.Open]: 'Open',
+  [TicketStatus.InProgress]: 'In progress',
+  [TicketStatus.Closed]: 'Closed',
+}
+
+export const ticketPriorityLabels: Record<TicketPriority, string> = {
+  [TicketPriority.Low]: 'Low',
+  [TicketPriority.Medium]: 'Medium',
+  [TicketPriority.High]: 'High',
+  [TicketPriority.Critical]: 'Critical',
+}
+
+export const ticketCloseReasonLabels: Record<TicketCloseReason, string> = {
+  [TicketCloseReason.Fixed]: 'Fixed',
+  [TicketCloseReason.Duplicate]: 'Duplicate',
+  [TicketCloseReason.WontFix]: "Won't fix",
+  [TicketCloseReason.CannotReproduce]: 'Cannot reproduce',
+  [TicketCloseReason.NoResponse]: 'No response',
+}
+
+export const roleValues = Object.values(RoleType)
+export const ticketStatusValues = Object.values(TicketStatus)
+export const ticketPriorityValues = Object.values(TicketPriority)
+export const ticketCloseReasonValues = Object.values(TicketCloseReason)

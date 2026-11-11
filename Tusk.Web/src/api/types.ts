@@ -1,0 +1,140 @@
+import type { RoleType, TicketCloseReason, TicketPriority, TicketStatus } from './enums'
+
+export type IsoDateString = string
+
+export interface PagedResultDto<T> {
+  items: T[]
+  page: number
+  pageSize: number
+  totalCount: number
+  totalPages: number
+}
+
+export interface PageQueryParams {
+  page?: number
+  pageSize?: number
+}
+
+export interface LoginDto {
+  email: string
+  password: string
+}
+
+export interface RegisterDto {
+  firstName: string
+  lastName: string
+  email: string
+  password: string
+}
+
+export interface AuthResponseDto {
+  token: string
+  expiration: IsoDateString
+}
+
+export interface UserWithRoleDto {
+  id: string
+  fullName: string
+  email: string
+  role: RoleType | null
+}
+
+export interface SetUserRoleDto {
+  role: RoleType
+}
+
+export type UserQueryParams = PageQueryParams
+
+export interface ProjectDto {
+  id: number
+  version: number
+  name: string
+  description: string | null
+  createdAt: IsoDateString
+  createdById: string | null
+}
+
+export interface CreateProjectDto {
+  name: string
+  description?: string | null
+}
+
+export interface UpdateProjectDto {
+  name: string
+  description?: string | null
+  version: number
+}
+
+export type ProjectQueryParams = PageQueryParams
+
+export interface TicketDto {
+  id: number
+  version: number
+  title: string
+  description: string | null
+  status: TicketStatus
+  priority: TicketPriority
+  createdAt: IsoDateString
+  updatedAt: IsoDateString | null
+  closedAt: IsoDateString | null
+  closedById: string | null
+  closedByName: string | null
+  closeReason: TicketCloseReason | null
+  customerId: string
+  customerName: string
+  assignedToId: string | null
+  assignedToName: string | null
+  projectId: number
+}
+
+export interface CreateTicketDto {
+  title: string
+  description?: string | null
+  priority: TicketPriority
+}
+
+export interface UpdateTicketContentDto {
+  title: string
+  description?: string | null
+  version: number
+}
+
+export interface UpdateTicketStatusDto {
+  status: TicketStatus
+}
+
+export interface UpdateTicketPriorityDto {
+  priority: TicketPriority
+}
+
+export interface AssignTicketDto {
+  assignedToId: string
+}
+
+export interface CloseTicketDto {
+  reason: TicketCloseReason
+}
+
+export interface TicketQueryParams extends PageQueryParams {
+  status?: TicketStatus
+  priority?: TicketPriority
+  assignedToId?: string
+}
+
+export interface CommentDto {
+  id: number
+  ticketId: number
+  userId: string
+  userName: string
+  message: string
+  createdAt: IsoDateString
+  updatedAt: IsoDateString | null
+}
+
+export interface CreateCommentDto {
+  message: string
+}
+
+export interface UpdateCommentDto {
+  message: string
+}
