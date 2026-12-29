@@ -9,6 +9,7 @@ import { RoleType } from '../api/enums'
 import { ticketQuery, useUpdateTicketContent } from '../api/tickets'
 import type { TicketDto } from '../api/types'
 import AttachmentList from '../components/AttachmentList'
+import CloseOrReopenTicket from '../components/CloseOrReopenTicket'
 import ErrorAlert from '../components/ErrorAlert'
 import FormattedText from '../components/FormattedText'
 import Loading from '../components/Loading'
@@ -59,7 +60,12 @@ function Ticket({ projectId, ticketId }: { projectId: string; ticketId: string }
 
   return (
     <UnsavedChangesGuard>
-      <SidePanel name="details" storageKey="tusk.detailsPanel" panel={<TicketDetails ticket={ticket.data} />}>
+      <SidePanel
+        name="details"
+        storageKey="tusk.detailsPanel"
+        panel={<TicketDetails ticket={ticket.data} />}
+        actions={canEdit && !editedTicket && <CloseOrReopenTicket ticket={ticket.data} />}
+      >
         {editedTicket ? (
           <EditTicket ticket={editedTicket} onDone={() => setEditedTicket(null)} />
         ) : (

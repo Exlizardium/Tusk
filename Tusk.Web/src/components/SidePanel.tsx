@@ -18,6 +18,7 @@ interface SidePanelProps {
   name: string
   storageKey: string
   panel: ReactNode
+  actions?: ReactNode
   children: ReactNode
 }
 
@@ -44,7 +45,7 @@ function saveSettings(storageKey: string, settings: PanelSettings) {
   }
 }
 
-function SidePanel({ name, storageKey, panel, children }: SidePanelProps) {
+function SidePanel({ name, storageKey, panel, actions, children }: SidePanelProps) {
   const [{ width, hidden }, setSettings] = useState(() => readSettings(storageKey))
   const [dragStart, setDragStart] = useState<{ x: number; width: number } | null>(null)
   const wasDragged = useRef(false)
@@ -188,7 +189,9 @@ function SidePanel({ name, storageKey, panel, children }: SidePanelProps) {
       <Box
         data-hidden={hidden}
         sx={{
-          display: { md: hidden ? 'none' : 'block' },
+          display: { xs: 'flex', md: hidden ? 'none' : 'flex' },
+          flexDirection: 'column',
+          gap: 3,
           flexShrink: 0,
           width: { md: width },
           maxWidth: { md: '50vw' },
@@ -199,6 +202,7 @@ function SidePanel({ name, storageKey, panel, children }: SidePanelProps) {
         }}
       >
         {panel}
+        {actions && <Box sx={{ mt: 'auto' }}>{actions}</Box>}
       </Box>
     </Box>
   )

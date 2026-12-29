@@ -102,6 +102,7 @@ namespace Tusk.Api.Tests.Integration
             var response = await agent.Client.PutAsJsonAsync(Url(ticket, "close"), Because(TicketCloseReason.Fixed));
 
             Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Equal("This ticket is already closed.", await response.Content.ReadAsStringAsync());
             var saved = await ReloadTicketAsync(ticket.Id);
             Assert.Equal(TicketCloseReason.Duplicate, saved.CloseReason);
             Assert.Equal(customer.Id, saved.ClosedById);
@@ -191,6 +192,7 @@ namespace Tusk.Api.Tests.Integration
             var response = await agent.Client.PutAsync(Url(ticket, "reopen"), null);
 
             Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Equal("This ticket isn't closed.", await response.Content.ReadAsStringAsync());
             var saved = await ReloadTicketAsync(ticket.Id);
             Assert.Equal(TicketStatus.Open, saved.Status);
             Assert.Null(saved.UpdatedAt);

@@ -2,7 +2,7 @@ import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@ta
 import { api } from './client'
 import { NOT_CLOSED, type TicketFilterValues } from '../ticketFilters'
 import type { TicketSort } from '../ticketSort'
-import type { CreateTicketDto, PagedResultDto, TicketDto, UpdateTicketContentDto } from './types'
+import type { CloseTicketDto, CreateTicketDto, PagedResultDto, TicketDto, UpdateTicketContentDto } from './types'
 
 const PAGE_SIZE = 20
 
@@ -63,6 +63,21 @@ export function useCreateTicket(projectId: string) {
     onSuccess: useStoreTicket(),
   })
 }
+
+function useTicketAction<T = void>({ projectId, id }: TicketDto, action: 'close' | 'reopen') {
+  const queryClient = useQueryClient()
+  const [project, ticket] = [String(projectId), String(id)]
+
+  return useMutation({
+    mutationFn: (body: T) => api.put<TicketDto>(`${ticketPath(project, ticket)}/${action}`, body),
+    onSuccess: useStoreTicket(),
+    onError: () => void queryClient.invalidateQueries({ queryKey: ticketQuery(project, ticket).queryKey }),
+  })
+}
+
+export const useCloseTicket = (ticket: TicketDto) => useTicketAction<CloseTicketDto>(ticket, 'close')
+
+export const useReopenTicket = (ticket: TicketDto) => useTicketAction(ticket, 'reopen')
 
 export function useUpdateTicketContent(projectId: string, ticketId: string) {
   return useMutation({

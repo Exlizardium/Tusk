@@ -5,8 +5,8 @@ namespace Tusk.Api.Dtos.Tickets
 {
     public class CloseTicketDto
     {
-        [Required]
-        [EnumDataType(typeof(TicketCloseReason))]
+        [Required(ErrorMessage = "Choose a reason.")]
+        [EnumDataType(typeof(TicketCloseReason), ErrorMessage = "Choose a reason.")]
         public TicketCloseReason? Reason { get; set; }
     }
 }

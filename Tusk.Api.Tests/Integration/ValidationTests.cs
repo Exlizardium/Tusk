@@ -135,10 +135,13 @@ namespace Tusk.Api.Tests.Integration
                 $"/api/projects/{project.Id}/tickets/{ticket.Id}/content", new { title = " ", version = 1 })).Content.ReadAsStringAsync();
             var longEdit = await (await customer.Client.PutAsJsonAsync(
                 $"/api/projects/{project.Id}/tickets/{ticket.Id}/content", tooLong)).Content.ReadAsStringAsync();
+            var closeWithoutReason = await (await customer.Client.PutAsJsonAsync(
+                $"/api/projects/{project.Id}/tickets/{ticket.Id}/close", new { })).Content.ReadAsStringAsync();
 
             Assert.Contains("Enter a title.", emptyCreate);
             Assert.Contains("Choose a priority.", emptyCreate);
             Assert.Contains("Enter a title.", emptyEdit);
+            Assert.Contains("Choose a reason.", closeWithoutReason);
             foreach (var body in new[] { longCreate, longEdit })
             {
                 Assert.Contains("Use at most 200 characters.", body);

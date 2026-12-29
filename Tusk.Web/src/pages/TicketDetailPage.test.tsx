@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { createMemoryRouter } from 'react-router'
@@ -6,6 +6,7 @@ import { RouterProvider } from 'react-router/dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { currentUserQuery } from '../api/auth'
 import { RoleType, TicketCloseReason, TicketPriority, TicketStatus } from '../api/enums'
+import { projectTicketsQuery } from '../api/tickets'
 import type { TicketDto } from '../api/types'
 import { attachment, mockUploads } from '../test/attachments'
 import { createTestQueryClient, renderWithQueryClient } from '../test/render'
@@ -339,5 +340,134 @@ describe('details panel', () => {
     await openTicket()
 
     expect(width()).toBe(280)
+  })
+})
+
+describe('closing and reopening', () => {
+  const closed = {
+    status: TicketStatus.Closed,
+    closedAt: '2026-03-17T12:00:00Z',
+    closedById: 'u1',
+    closedByName: 'Ann Lee',
+    closeReason: TicketCloseReason.Duplicate,
+  }
+  const open = { status: TicketStatus.Open, closedAt: null, closedById: null, closedByName: null, closeReason: null }
+
+  function mockAction(action: 'close' | 'reopen', store: { ticket: TicketDto }, refusal?: Response) {
+    const bodies: string[] = []
+    server.use(
+      http.put(`${url}/${action}`, async ({ request }) => {
+        bodies.push(await request.text())
+        store.ticket = { ...store.ticket, ...(action === 'close' ? closed : open), version: store.ticket.version + 1 }
+        return refusal ?? HttpResponse.json(store.ticket)
+      }),
+    )
+    return bodies
+  }
+
+  const closeButton = () => screen.findByRole('button', { name: 'Close ticket' })
+  const reopenButton = () => screen.findByRole('button', { name: 'Reopen ticket' })
+  const dialog = async () => within(await screen.findByRole('dialog', { name: 'Close this ticket?' }))
+  const conflict = (message: string) =>
+    new HttpResponse(message, { status: 409, headers: { 'Content-Type': 'text/plain' } })
+
+  it('asks for a reason, with none chosen, then closes the ticket', async () => {
+    const bodies = mockAction('close', mockTicket())
+    const { client } = renderPage()
+    const list = projectTicketsQuery('7', { page: 1 })
+    client.setQueryData(list.queryKey, { items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0 })
+
+    await userEvent.click(await closeButton())
+    const window = await dialog()
+    const radios = window.getAllByRole('radio')
+    expect(radios.map((radio) => radio.closest('label')?.textContent)).toEqual([
+      'Fixed',
+      'Duplicate',
+      "Won't fix",
+      'Cannot reproduce',
+      'No response',
+    ])
+    radios.forEach((radio) => expect(radio).not.toBeChecked())
+    expect(window.getByRole('button', { name: 'Close ticket' })).toBeDisabled()
+
+    await userEvent.click(window.getByRole('radio', { name: 'Duplicate' }))
+    await userEvent.click(window.getByRole('button', { name: 'Close ticket' }))
+
+    expect(await reopenButton()).toBeInTheDocument()
+    expect(detail('Status')).toHaveTextContent('Closed')
+    expect(detail('Reason')).toHaveTextContent('Duplicate')
+    expect(bodies.map((body) => JSON.parse(body))).toEqual([{ reason: TicketCloseReason.Duplicate }])
+    expect(client.getQueryState(list.queryKey)?.isInvalidated).toBe(true)
+  })
+
+  it('changes nothing on cancel, and forgets the chosen reason', async () => {
+    const bodies = mockAction('close', mockTicket())
+    renderPage()
+
+    await userEvent.click(await closeButton())
+    await userEvent.click((await dialog()).getByRole('radio', { name: 'Fixed' }))
+    await userEvent.click((await dialog()).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    await userEvent.click(await closeButton())
+    expect((await dialog()).getByRole('radio', { name: 'Fixed' })).not.toBeChecked()
+    expect(bodies).toEqual([])
+  })
+
+  it('reopens right away', async () => {
+    const bodies = mockAction('reopen', mockTicket(closed))
+    renderPage()
+
+    await userEvent.click(await reopenButton())
+
+    expect(await closeButton()).toBeInTheDocument()
+    expect(detail('Status')).toHaveTextContent('Open')
+    expect(screen.queryByText('Closed by')).not.toBeInTheDocument()
+    expect(bodies).toHaveLength(1)
+  })
+
+  it('explains when someone else closed it first, and shows the latest version', async () => {
+    mockAction('close', mockTicket(), conflict('This ticket is already closed.'))
+    renderPage()
+
+    await userEvent.click(await closeButton())
+    await userEvent.click((await dialog()).getByRole('radio', { name: 'Fixed' }))
+    await userEvent.click((await dialog()).getByRole('button', { name: 'Close ticket' }))
+
+    expect(await (await dialog()).findByRole('alert')).toHaveTextContent('This ticket is already closed.')
+    await userEvent.click((await dialog()).getByRole('button', { name: 'Cancel' }))
+    expect(await reopenButton()).toBeInTheDocument()
+    expect(detail('Reason')).toHaveTextContent('Duplicate')
+  })
+
+  it('explains when reopening fails', async () => {
+    mockAction('reopen', mockTicket(closed), conflict("This ticket isn't closed."))
+    renderPage()
+
+    await userEvent.click(await reopenButton())
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("This ticket isn't closed.")
+    expect(await closeButton()).toBeInTheDocument()
+  })
+
+  it.each([
+    ['the reporting customer', { role: RoleType.Customer, userId: 'c1' }, true],
+    ['an admin', { role: RoleType.Admin, userId: 'x' }, true],
+    ['another customer', { role: RoleType.Customer, userId: 'c2' }, false],
+  ])('offers it to %s: %s', async (_, user, allowed) => {
+    mockTicket()
+    renderPage(user)
+
+    await screen.findByRole('heading', { name: 'Login is broken' })
+    expect(screen.queryAllByRole('button', { name: 'Close ticket' })).toHaveLength(allowed ? 1 : 0)
+  })
+
+  it('hides it while the ticket is being edited, since it would block the save', async () => {
+    mockTicket()
+    renderPage()
+
+    await startEditing()
+
+    expect(screen.queryByRole('button', { name: 'Close ticket' })).not.toBeInTheDocument()
   })
 })

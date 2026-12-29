@@ -128,7 +128,7 @@ namespace Tusk.Api.Controllers
             if (existing == null) return NotFound();
 
             if (existing.Status == TicketStatus.Closed)
-                return Conflict("Reopen the ticket before changing its status");
+                return Conflict("Reopen the ticket before changing its status.");
 
             var updatedTicket = await _ticketService.UpdateTicketStatusAsync(projectId, id, dto);
             if (updatedTicket == null)
@@ -151,7 +151,7 @@ namespace Tusk.Api.Controllers
                 return Forbid();
 
             if (existing.Status == TicketStatus.Closed)
-                return Conflict("Ticket is already closed");
+                return Conflict("This ticket is already closed.");
 
             var closedTicket = await _ticketService.CloseTicketAsync(projectId, id, userId, dto);
             if (closedTicket == null)
@@ -174,7 +174,7 @@ namespace Tusk.Api.Controllers
                 return Forbid();
 
             if (existing.Status != TicketStatus.Closed)
-                return Conflict("Ticket is not closed");
+                return Conflict("This ticket isn't closed.");
 
             var reopenedTicket = await _ticketService.ReopenTicketAsync(projectId, id);
             if (reopenedTicket == null)
