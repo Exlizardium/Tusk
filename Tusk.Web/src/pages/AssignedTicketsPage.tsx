@@ -5,10 +5,13 @@ import { assignedTicketsQuery } from '../api/tickets'
 import TicketList from '../components/TicketList'
 import { readPage } from '../paging'
 import { readTicketFilters } from '../ticketFilters'
+import { readTicketSort } from '../ticketSort'
 
 function AssignedTicketsPage() {
   const [search] = useSearchParams()
-  const tickets = useQuery(assignedTicketsQuery({ page: readPage(search), ...readTicketFilters(search) }))
+  const tickets = useQuery(
+    assignedTicketsQuery({ page: readPage(search), sort: readTicketSort(search), ...readTicketFilters(search) }),
+  )
 
   return (
     <>

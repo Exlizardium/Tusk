@@ -1,26 +1,50 @@
-import { MenuItem, Stack, TextField } from '@mui/material'
+import { Box, MenuItem, TextField } from '@mui/material'
 import { useSearchParams } from 'react-router'
 import { ticketPriorityLabels, ticketPriorityValues, ticketStatusLabels, ticketStatusValues } from '../api/enums'
-import { readTicketFilters, withFilter, type TicketFilterValues } from '../ticketFilters'
+import { NOT_CLOSED, readTicketFilters, withFilter, type TicketFilterValues } from '../ticketFilters'
 
 interface Option {
-  value: number
+  value: string
   label: string
 }
 
-const statusOptions = ticketStatusValues.map((value) => ({ value, label: ticketStatusLabels[value] }))
-const priorityOptions = ticketPriorityValues.map((value) => ({ value, label: ticketPriorityLabels[value] }))
+const statusOptions = ticketStatusValues.map((value) => ({ value: String(value), label: ticketStatusLabels[value] }))
+const queueStatusOptions = [{ value: NOT_CLOSED, label: 'Not closed' }, ...statusOptions]
+const priorityOptions = ticketPriorityValues.map((value) => ({
+  value: String(value),
+  label: ticketPriorityLabels[value],
+}))
+const assignmentOptions = [{ value: 'true', label: 'Unassigned' }]
 
-function TicketFilters() {
+interface TicketFiltersProps {
+  defaults: TicketFilterValues
+}
+
+function TicketFilters({ defaults }: TicketFiltersProps) {
   return (
-    <Stack direction="row" spacing={2}>
-      <FilterSelect name="status" label="Status" options={statusOptions} />
-      <FilterSelect name="priority" label="Priority" options={priorityOptions} />
-    </Stack>
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+      <FilterSelect
+        name="status"
+        label="Status"
+        options={defaults.status === NOT_CLOSED ? queueStatusOptions : statusOptions}
+        defaults={defaults}
+      />
+      <FilterSelect name="priority" label="Priority" options={priorityOptions} defaults={defaults} />
+      {defaults.unassigned && (
+        <FilterSelect name="unassigned" label="Assigned to" options={assignmentOptions} defaults={defaults} />
+      )}
+    </Box>
   )
 }
 
-function FilterSelect({ name, label, options }: { name: keyof TicketFilterValues; label: string; options: Option[] }) {
+interface FilterSelectProps {
+  name: keyof TicketFilterValues
+  label: string
+  options: Option[]
+  defaults: TicketFilterValues
+}
+
+function FilterSelect({ name, label, options, defaults }: FilterSelectProps) {
   const [search, setSearch] = useSearchParams()
 
   return (
@@ -28,8 +52,8 @@ function FilterSelect({ name, label, options }: { name: keyof TicketFilterValues
       select
       size="small"
       label={label}
-      value={readTicketFilters(search)[name] ?? ''}
-      onChange={(event) => setSearch(withFilter(search, name, event.target.value))}
+      value={String(readTicketFilters(search, defaults)[name] ?? '')}
+      onChange={(event) => setSearch(withFilter(search, name, event.target.value, defaults))}
       slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
       sx={{ minWidth: 140 }}
     >

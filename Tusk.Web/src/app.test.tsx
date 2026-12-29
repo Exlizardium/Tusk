@@ -29,6 +29,9 @@ function mockSession(role: RoleType | null) {
     http.get(`${API}/api/projects`, () =>
       HttpResponse.json({ items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0 }),
     ),
+    http.get(`${API}/api/tickets`, () =>
+      HttpResponse.json({ items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0 }),
+    ),
     http.get(`${API}/api/tickets/mine`, () =>
       HttpResponse.json({ items: [], page: 1, pageSize: 20, totalCount: 60, totalPages: 3 }),
     ),

@@ -1,15 +1,21 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query'
 import { api } from './client'
-import type { PagedResultDto, TicketDto, TicketQueryParams } from './types'
+import { NOT_CLOSED, type TicketFilterValues } from '../ticketFilters'
+import type { TicketSort } from '../ticketSort'
+import type { PagedResultDto, TicketDto } from './types'
 
 const PAGE_SIZE = 20
 
-type TicketListParams = Pick<TicketQueryParams, 'page' | 'status' | 'priority'>
+type TicketListParams = TicketFilterValues & { page?: number; sort?: TicketSort }
 
-function toQueryString({ page = 1, status, priority }: TicketListParams): string {
+function toQueryString({ page = 1, status, priority, unassigned, sort }: TicketListParams): string {
   const search = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) })
-  if (status !== undefined) search.set('status', String(status))
+  if (status === NOT_CLOSED) search.set('excludeClosed', 'true')
+  else if (status !== undefined) search.set('status', String(status))
   if (priority !== undefined) search.set('priority', String(priority))
+  if (unassigned) search.set('unassigned', 'true')
+  if (sort) search.set('sortBy', sort.column)
+  if (sort?.descending) search.set('descending', 'true')
   return search.toString()
 }
 
@@ -22,6 +28,8 @@ const ticketListQuery = (path: `/${string}`, source: Record<string, string>, par
 
 export const projectTicketsQuery = (projectId: string, params: TicketListParams) =>
   ticketListQuery(`/api/projects/${encodeURIComponent(projectId)}/tickets`, { projectId }, params)
+
+export const queueQuery = (params: TicketListParams) => ticketListQuery('/api/tickets', { scope: 'queue' }, params)
 
 export const myTicketsQuery = (params: TicketListParams) =>
   ticketListQuery('/api/tickets/mine', { scope: 'mine' }, params)

@@ -412,6 +412,43 @@ namespace Tusk.Api.Tests.Integration
             Assert.Equal(expectedCount, result.Items.Count());
         }
 
+        [Theory]
+        [InlineData("?excludeClosed=true", new[] { "Open", "In progress" })]
+        [InlineData("?excludeClosed=false", new[] { "Open", "In progress", "Closed" })]
+        [InlineData("?excludeClosed=true&status=1", new[] { "In progress" })]
+        public async Task Queue_CanExcludeClosedTickets(string search, string[] expectedTitles)
+        {
+            var project = await SeedProjectAsync();
+            var agent = await _factory.LoginAsNewUserAsync("Agent");
+            var now = DateTime.UtcNow;
+            await SeedQueueTicketAsync(project.Id, agent.Id, "Open", now);
+            await SeedQueueTicketAsync(project.Id, agent.Id, "In progress", now.AddMinutes(1), TicketStatus.InProgress);
+            await SeedQueueTicketAsync(project.Id, agent.Id, "Closed", now.AddMinutes(2), TicketStatus.Closed);
+
+            var result = await agent.Client.GetFromJsonAsync<PagedResultDto<TicketDto>>($"/api/tickets{search}");
+
+            Assert.Equal(expectedTitles, result!.Items.Select(t => t.Title));
+            Assert.Equal(expectedTitles.Length, result.TotalCount);
+        }
+
+        [Fact]
+        public async Task Unassign_ReturnsTicketToTheQueue_StillInProgress()
+        {
+            const string waiting = "/api/tickets?unassigned=true&excludeClosed=true";
+            var project = await SeedProjectAsync();
+            var agent = await _factory.LoginAsNewUserAsync("Agent");
+            var ticket = await SeedQueueTicketAsync(
+                project.Id, agent.Id, "Started", DateTime.UtcNow, TicketStatus.InProgress, assignedToId: agent.Id);
+            var before = await agent.Client.GetFromJsonAsync<PagedResultDto<TicketDto>>(waiting);
+            Assert.Empty(before!.Items);
+
+            var response = await agent.Client.PutAsync($"/api/projects/{project.Id}/tickets/{ticket.Id}/unassign", null);
+            response.EnsureSuccessStatusCode();
+
+            var after = await agent.Client.GetFromJsonAsync<PagedResultDto<TicketDto>>(waiting);
+            Assert.Equal(TicketStatus.InProgress, Assert.Single(after!.Items).Status);
+        }
+
         [Fact]
         public async Task Assigned_Returns403_ForCustomer()
         {

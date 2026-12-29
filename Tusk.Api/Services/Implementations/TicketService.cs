@@ -81,6 +81,43 @@ namespace Tusk.Api.Services.Implementations
             return await ProjectTicketAsync(ticket.Id);
         }
 
+        private static IQueryable<Ticket> Sort(IQueryable<Ticket> source, TicketQueryParams query, bool oldestFirst)
+        {
+            if (query.SortBy == TicketSortColumn.Created)
+                oldestFirst = !query.Descending;
+
+            var sorted = query.SortBy switch
+            {
+                TicketSortColumn.Title => SortBy(t => t.Title),
+                TicketSortColumn.Status => SortBy(t => t.Status),
+                TicketSortColumn.Priority => SortBy(t => t.Priority),
+                TicketSortColumn.Project => SortBy(t => t.Project.Name),
+                TicketSortColumn.Customer => SortBy(t => t.Customer.FirstName + " " + t.Customer.LastName),
+                TicketSortColumn.AssignedTo => SortByAssignee(),
+                _ => null
+            };
+
+            if (sorted == null)
+                return oldestFirst
+                    ? source.OrderBy(t => t.CreatedAt).ThenBy(t => t.Id)
+                    : source.OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id);
+
+            return oldestFirst
+                ? sorted.ThenBy(t => t.CreatedAt).ThenBy(t => t.Id)
+                : sorted.ThenByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id);
+
+            IOrderedQueryable<Ticket> SortBy<TKey>(Expression<Func<Ticket, TKey>> key) =>
+                query.Descending ? source.OrderByDescending(key) : source.OrderBy(key);
+
+            IOrderedQueryable<Ticket> SortByAssignee()
+            {
+                var unassignedLast = source.OrderBy(t => t.AssignedToId == null);
+                return query.Descending
+                    ? unassignedLast.ThenByDescending(t => t.AssignedTo!.FirstName + " " + t.AssignedTo.LastName)
+                    : unassignedLast.ThenBy(t => t.AssignedTo!.FirstName + " " + t.AssignedTo.LastName);
+            }
+        }
+
         private static async Task<PagedResultDto<TicketDto>> ToPagedResultAsync(
             IQueryable<Ticket> source, TicketQueryParams query, bool oldestFirst = false)
         {
@@ -99,13 +136,12 @@ namespace Tusk.Api.Services.Implementations
             if (query.Unassigned)
                 source = source.Where(t => t.AssignedToId == null);
 
+            if (query.ExcludeClosed)
+                source = source.Where(t => t.Status != TicketStatus.Closed);
+
             var totalCount = await source.CountAsync();
 
-            var ordered = oldestFirst
-                ? source.OrderBy(t => t.CreatedAt).ThenBy(t => t.Id)
-                : source.OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id);
-
-            var items = await ordered
+            var items = await Sort(source, query, oldestFirst)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .Select(ToDtoExpression)

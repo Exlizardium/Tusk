@@ -7,43 +7,57 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  TableSortLabel,
   Typography,
+  type SxProps,
 } from '@mui/material'
 import { Link, useNavigate } from 'react-router'
-import { ticketPriorityLabels, ticketStatusLabels } from '../api/enums'
+import { ticketPriorityLabels, ticketStatusLabels, type TicketSortColumn } from '../api/enums'
 import type { TicketDto } from '../api/types'
 import { formatDate } from '../format'
+import type { TicketSort } from '../ticketSort'
 
 export type OptionalTicketColumn = 'project' | 'customer' | 'assignee'
 
 interface TicketTableProps {
   tickets: TicketDto[]
   columns: OptionalTicketColumn[]
+  sort: TicketSort
+  onSort: (column: TicketSortColumn) => void
   dimmed: boolean
+  reserveRowAction?: boolean
 }
 
 const wideOnlySx = { display: { xs: 'none', md: 'table-cell' } }
+const widestOnlySx = { display: { xs: 'none', lg: 'table-cell' } }
 
 const ticketPath = (ticket: TicketDto) => `/projects/${ticket.projectId}/tickets/${ticket.id}`
 
-function TicketTable({ tickets, columns, dimmed }: TicketTableProps) {
+function TicketTable({ tickets, columns, sort, onSort, dimmed, reserveRowAction = false }: TicketTableProps) {
   const navigate = useNavigate()
   const showProject = columns.includes('project')
   const showCustomer = columns.includes('customer')
   const showAssignee = columns.includes('assignee')
+  const customerSx = showProject && showAssignee ? widestOnlySx : wideOnlySx
+  const nameWidth = reserveRowAction ? { md: 130, lg: 160 } : 160
+
+  const sortHeader = (column: TicketSortColumn, label: string, sx?: SxProps) => (
+    <SortHeader column={column} label={label} sort={sort} onSort={onSort} sx={sx} />
+  )
 
   return (
     <TableContainer component={Paper} sx={{ opacity: dimmed ? 0.6 : 1 }}>
       <Table sx={{ tableLayout: 'fixed' }}>
         <TableHead>
           <TableRow>
-            <TableCell>Title</TableCell>
-            <TableCell sx={{ width: 115 }}>Status</TableCell>
-            <TableCell sx={{ width: 95 }}>Priority</TableCell>
-            {showProject && <TableCell sx={{ ...wideOnlySx, width: 160 }}>Project</TableCell>}
-            {showCustomer && <TableCell sx={{ ...wideOnlySx, width: 160 }}>Customer</TableCell>}
-            {showAssignee && <TableCell sx={{ ...wideOnlySx, width: 160 }}>Assigned to</TableCell>}
-            <TableCell sx={{ ...wideOnlySx, width: 140 }}>Created</TableCell>
+            {sortHeader('title', 'Title')}
+            {sortHeader('status', 'Status', { width: 110 })}
+            {sortHeader('priority', 'Priority', { width: 105 })}
+            {showProject && sortHeader('project', 'Project', { ...wideOnlySx, width: nameWidth })}
+            {showCustomer && sortHeader('customer', 'Customer', { ...customerSx, width: nameWidth })}
+            {showAssignee && sortHeader('assignedTo', 'Assigned to', { ...wideOnlySx, width: nameWidth })}
+            {sortHeader('created', 'Created', { ...wideOnlySx, width: 140 })}
+            {reserveRowAction && <TableCell sx={{ ...wideOnlySx, width: 90 }} />}
           </TableRow>
         </TableHead>
         <TableBody>
@@ -71,7 +85,7 @@ function TicketTable({ tickets, columns, dimmed }: TicketTableProps) {
                 </TableCell>
               )}
               {showCustomer && (
-                <TableCell sx={wideOnlySx}>
+                <TableCell sx={customerSx}>
                   <Typography variant="body2" noWrap title={ticket.customerName}>
                     {ticket.customerName}
                   </Typography>
@@ -91,11 +105,38 @@ function TicketTable({ tickets, columns, dimmed }: TicketTableProps) {
                 </TableCell>
               )}
               <TableCell sx={wideOnlySx}>{formatDate(ticket.createdAt)}</TableCell>
+              {reserveRowAction && <TableCell sx={wideOnlySx} />}
             </TableRow>
           ))}
         </TableBody>
       </Table>
     </TableContainer>
+  )
+}
+
+interface SortHeaderProps {
+  column: TicketSortColumn
+  label: string
+  sort: TicketSort
+  onSort: (column: TicketSortColumn) => void
+  sx?: SxProps
+}
+
+function SortHeader({ column, label, sort, onSort, sx }: SortHeaderProps) {
+  const active = sort.column === column
+  const direction = active && sort.descending ? 'desc' : 'asc'
+
+  return (
+    <TableCell sortDirection={active && direction} sx={sx}>
+      <TableSortLabel
+        active={active}
+        direction={direction}
+        onClick={() => onSort(column)}
+        sx={{ whiteSpace: 'nowrap', '& .MuiTableSortLabel-icon': { mr: 0 } }}
+      >
+        {label}
+      </TableSortLabel>
+    </TableCell>
   )
 }
 

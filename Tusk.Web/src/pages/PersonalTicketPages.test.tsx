@@ -85,6 +85,17 @@ describe.each([
     expect(requests).toEqual(['?page=1&pageSize=20', '?page=1&pageSize=20&status=0'])
   })
 
+  it('ignores the queue filters, which have no control here', async () => {
+    const requests = mockTickets(api, [ticket(1)])
+    renderPage(`${path}?unassigned=true&status=notClosed`)
+
+    expect(await screen.findByText('1 ticket')).toBeInTheDocument()
+    expect(requests).toEqual(['?page=1&pageSize=20'])
+    expect(screen.queryByRole('combobox', { name: 'Assigned to' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('combobox', { name: 'Status' }))
+    expect(screen.queryByRole('option', { name: 'Not closed' })).not.toBeInTheDocument()
+  })
+
   it('pages through the tickets', async () => {
     mockTickets(api, Array.from({ length: 25 }, (_, index) => ticket(index + 1)))
     renderPage(path)

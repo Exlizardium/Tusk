@@ -1,4 +1,4 @@
-import type { RoleType, TicketCloseReason, TicketPriority, TicketStatus } from './enums'
+import type { RoleType, TicketCloseReason, TicketPriority, TicketSortColumn, TicketStatus } from './enums'
 
 export type IsoDateString = string
 
@@ -121,6 +121,9 @@ export interface TicketQueryParams extends PageQueryParams {
   priority?: TicketPriority
   assignedToId?: string
   unassigned?: boolean
+  excludeClosed?: boolean
+  sortBy?: TicketSortColumn
+  descending?: boolean
 }
 
 export interface CommentDto {

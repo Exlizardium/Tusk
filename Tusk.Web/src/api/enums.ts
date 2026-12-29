@@ -60,3 +60,7 @@ export const roleValues = Object.values(RoleType)
 export const ticketStatusValues = Object.values(TicketStatus)
 export const ticketPriorityValues = Object.values(TicketPriority)
 export const ticketCloseReasonValues = Object.values(TicketCloseReason)
+
+export const ticketSortColumns = ['title', 'status', 'priority', 'project', 'customer', 'assignedTo', 'created'] as const
+
+export type TicketSortColumn = (typeof ticketSortColumns)[number]

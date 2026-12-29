@@ -36,7 +36,9 @@ export function mockTickets(path: string, tickets: TicketDto[]) {
       const matches = tickets.filter(
         (t) =>
           (!searchParams.has('status') || t.status === Number(searchParams.get('status'))) &&
-          (!searchParams.has('priority') || t.priority === Number(searchParams.get('priority'))),
+          (!searchParams.has('priority') || t.priority === Number(searchParams.get('priority'))) &&
+          (searchParams.get('excludeClosed') !== 'true' || t.status !== TicketStatus.Closed) &&
+          (searchParams.get('unassigned') !== 'true' || t.assignedToId === null),
       )
       const page = Number(searchParams.get('page'))
       const pageSize = Number(searchParams.get('pageSize'))

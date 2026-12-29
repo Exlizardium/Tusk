@@ -11,5 +11,9 @@ namespace Tusk.Api.Dtos.Tickets
         public TicketPriority? Priority { get; set; }
         public string? AssignedToId { get; set; }
         public bool Unassigned { get; set; }
+        public bool ExcludeClosed { get; set; }
+
+        public TicketSortColumn? SortBy { get; set; }
+        public bool Descending { get; set; }
     }
 }
