@@ -8,7 +8,7 @@ COPY . ./
 RUN dotnet publish -c Release -o /app --no-restore
 
 FROM build AS migrations-build
-RUN dotnet tool install --global dotnet-ef --version 10.0.8
+RUN dotnet tool install --global dotnet-ef --version 10.0.16
 ENV PATH="$PATH:/root/.dotnet/tools"
 RUN dotnet ef migrations bundle --configuration Release --output /migrations/efbundle
 

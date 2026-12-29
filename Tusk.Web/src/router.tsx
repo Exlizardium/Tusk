@@ -1,4 +1,9 @@
-import { createBrowserRouter, redirect } from 'react-router'
+import type { QueryClient } from '@tanstack/react-query'
+import { redirect, type RouteObject } from 'react-router'
+import { RoleType } from './api/enums'
+import Loading from './components/Loading'
+import RequireRole from './components/RequireRole'
+import { requireLoggedOut, requireLogin } from './guards'
 import AppLayout from './layouts/AppLayout'
 import AuthLayout from './layouts/AuthLayout'
 import AdminProjectsPage from './pages/AdminProjectsPage'
@@ -15,12 +20,14 @@ import RegisterPage from './pages/RegisterPage'
 import TicketDetailPage from './pages/TicketDetailPage'
 import TicketListPage from './pages/TicketListPage'
 
-export const router = createBrowserRouter([
+export const createRoutes = (queryClient: QueryClient): RouteObject[] => [
   {
     ErrorBoundary: ErrorPage,
+    HydrateFallback: Loading,
     children: [
       {
         Component: AuthLayout,
+        loader: requireLoggedOut(queryClient),
         children: [
           { path: 'login', Component: LoginPage },
           { path: 'register', Component: RegisterPage },
@@ -28,6 +35,7 @@ export const router = createBrowserRouter([
       },
       {
         Component: AppLayout,
+        loader: requireLogin(queryClient),
         children: [
           { index: true, loader: () => redirect('/projects') },
           { path: 'projects', Component: ProjectsPage },
@@ -35,10 +43,16 @@ export const router = createBrowserRouter([
           { path: 'projects/:projectId/tickets/new', Component: CreateTicketPage },
           { path: 'projects/:projectId/tickets/:ticketId', Component: TicketDetailPage },
           { path: 'my-tickets', Component: MyTicketsPage },
-          { path: 'assigned-tickets', Component: AssignedTicketsPage },
-          { path: 'queue', Component: QueuePage },
+          {
+            element: <RequireRole minimum={RoleType.Agent} />,
+            children: [
+              { path: 'assigned-tickets', Component: AssignedTicketsPage },
+              { path: 'queue', Component: QueuePage },
+            ],
+          },
           {
             path: 'admin',
+            element: <RequireRole minimum={RoleType.Admin} />,
             children: [
               { index: true, loader: () => redirect('/admin/projects') },
               { path: 'projects', Component: AdminProjectsPage },
@@ -50,4 +64,4 @@ export const router = createBrowserRouter([
       },
     ],
   },
-])
+]

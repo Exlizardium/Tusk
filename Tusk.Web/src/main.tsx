@@ -8,11 +8,10 @@ import '@fontsource/roboto/700.css'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { RouterProvider } from 'react-router/dom'
-import { createQueryClient } from './api/queryClient'
-import { router } from './router'
+import { createApp } from './app'
 
 const theme = createTheme()
-const queryClient = createQueryClient()
+const { queryClient, router } = createApp()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

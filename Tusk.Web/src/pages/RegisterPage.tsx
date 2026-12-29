@@ -1,10 +1,11 @@
 import { Alert, Button, Link as MuiLink, Stack, TextField, Typography } from '@mui/material'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { errorMessage } from '../api/ApiError'
 import { useLogin, useRegister } from '../api/auth'
 import { showApiError } from '../api/formErrors'
 import type { RegisterDto } from '../api/types'
+import { readReturnTo } from '../returnTo'
 
 interface RegisterForm extends RegisterDto {
   confirmPassword: string
@@ -17,6 +18,7 @@ const nameLength = { value: 100, message: 'Use at most 100 characters.' }
 
 function RegisterPage() {
   const navigate = useNavigate()
+  const { search } = useLocation()
   const registration = useRegister()
   const login = useLogin()
   const {
@@ -35,7 +37,10 @@ function RegisterPage() {
       showApiError(error, setError, ['firstName', 'lastName', 'email', 'password'])
       return
     }
-    login.mutate({ email, password }, { onSuccess: () => navigate('/projects', { replace: true }) })
+    login.mutate(
+      { email, password },
+      { onSuccess: () => navigate(readReturnTo(new URLSearchParams(search)), { replace: true }) },
+    )
   })
 
   if (registration.isSuccess && login.isError) {
@@ -44,7 +49,7 @@ function RegisterPage() {
         <Alert severity="warning">
           Your account was created, but we couldn't log you in. {errorMessage(login.error)}
         </Alert>
-        <Button component={Link} to="/login" variant="contained">
+        <Button component={Link} to={{ pathname: '/login', search }} variant="contained">
           Log in
         </Button>
       </Stack>
@@ -105,7 +110,7 @@ function RegisterPage() {
       </Stack>
       <Typography variant="body2">
         Already have an account?{' '}
-        <MuiLink component={Link} to="/login">
+        <MuiLink component={Link} to={{ pathname: '/login', search }}>
           Log in
         </MuiLink>
       </Typography>

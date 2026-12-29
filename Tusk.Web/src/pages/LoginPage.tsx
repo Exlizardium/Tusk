@@ -1,12 +1,15 @@
-import { Button, Link as MuiLink, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Button, Link as MuiLink, Stack, TextField, Typography } from '@mui/material'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { useLogin } from '../api/auth'
 import type { LoginDto } from '../api/types'
 import ErrorAlert from '../components/ErrorAlert'
+import { readReturnTo } from '../returnTo'
 
 function LoginPage() {
   const navigate = useNavigate()
+  const { search, state } = useLocation()
+  const sessionExpired = (state as { sessionExpired?: boolean } | null)?.sessionExpired
   const login = useLogin()
   const {
     register,
@@ -15,7 +18,7 @@ function LoginPage() {
   } = useForm<LoginDto>({ defaultValues: { email: '', password: '' } })
 
   const onSubmit = handleSubmit((credentials) =>
-    login.mutate(credentials, { onSuccess: () => navigate('/projects', { replace: true }) }),
+    login.mutate(credentials, { onSuccess: () => navigate(readReturnTo(new URLSearchParams(search)), { replace: true }) }),
   )
 
   return (
@@ -24,6 +27,9 @@ function LoginPage() {
         Log in
       </Typography>
       <Stack component="form" noValidate onSubmit={onSubmit} spacing={2} sx={{ mb: 2 }}>
+        {sessionExpired && !login.isError && (
+          <Alert severity="info">Your session has expired. Log in to pick up where you left off.</Alert>
+        )}
         {login.isError && <ErrorAlert error={login.error} />}
         <TextField
           {...register('email', { required: 'Enter your email.' })}
@@ -47,7 +53,7 @@ function LoginPage() {
       </Stack>
       <Typography variant="body2">
         No account?{' '}
-        <MuiLink component={Link} to="/register">
+        <MuiLink component={Link} to={{ pathname: '/register', search }}>
           Register
         </MuiLink>
       </Typography>
