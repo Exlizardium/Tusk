@@ -531,7 +531,7 @@ describe('staff actions in the details panel', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Take' }))
 
-    expect(await screen.findByRole('button', { name: 'Unassign' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Release' })).toBeInTheDocument()
     expect(detail('Assigned to')).toHaveTextContent('Ann Lee')
     expect(detail('Status')).toHaveTextContent('In progress')
     expect(requests).toEqual([{ search: '', body: '' }])
@@ -542,7 +542,7 @@ describe('staff actions in the details panel', () => {
     mockAction('unassign', store, { assignedToId: null, assignedToName: null })
     renderPage()
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Unassign' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Release' }))
 
     expect(await screen.findByRole('button', { name: 'Take' })).toBeInTheDocument()
   })
@@ -557,8 +557,44 @@ describe('staff actions in the details panel', () => {
     expect(requests).toEqual([])
     await userEvent.click(dialog.getByRole('button', { name: 'Take over' }))
 
-    expect(await screen.findByRole('button', { name: 'Unassign' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Release' })).toBeInTheDocument()
     expect(requests).toEqual([{ search: '?takeOver=true', body: '' }])
+  })
+
+  it('lets an admin release a colleague, after asking', async () => {
+    const requests = mockAction('unassign', mockTicket(held), { assignedToId: null, assignedToName: null })
+    renderPage({ role: RoleType.Admin })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Release' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Release this ticket?' }))
+    expect(requests).toEqual([])
+    await userEvent.click(dialog.getByRole('button', { name: 'Release' }))
+
+    expect(await screen.findByRole('button', { name: 'Take' })).toBeInTheDocument()
+    expect(requests).toHaveLength(1)
+  })
+
+  it('explains when an admin took the ticket over in the meantime', async () => {
+    const store = mockTicket({ assignedToId: 'u1', assignedToName: 'Ann Lee' })
+    mockAction('unassign', store, held, 'Adam Agent has this ticket.')
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Release' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Adam Agent has this ticket.')
+    await waitFor(() => expect(button('Release')).not.toBeInTheDocument())
+    expect(detail('Assigned to')).toHaveTextContent('Adam Agent')
+  })
+
+  it.each([
+    ['free', {}],
+    ['closed', { assignedToId: 'u1', assignedToName: 'Ann Lee', status: TicketStatus.Closed }],
+  ])("doesn't offer to release a %s ticket", async (_, overrides) => {
+    mockTicket(overrides)
+    renderPage()
+
+    await screen.findByRole('heading', { name: 'Login is broken' })
+    expect(button('Release')).not.toBeInTheDocument()
   })
 
   it("doesn't let an agent touch a colleague's assignment", async () => {
@@ -566,7 +602,7 @@ describe('staff actions in the details panel', () => {
     renderPage()
 
     await screen.findByRole('heading', { name: 'Login is broken' })
-    for (const name of ['Take', 'Take over', 'Unassign']) expect(button(name)).not.toBeInTheDocument()
+    for (const name of ['Take', 'Take over', 'Release']) expect(button(name)).not.toBeInTheDocument()
   })
 
   it.each([

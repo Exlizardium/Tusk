@@ -8,23 +8,22 @@ import ConfirmDialog from './ConfirmDialog'
 interface AssigneeActionProps {
   ticket: TicketDto
   isPending: boolean
-  onAction: (action: 'take' | 'take?takeOver=true' | 'unassign') => void
+  onAction: (action: 'take' | 'take?takeOver=true') => void
 }
 
 function AssigneeAction({ ticket, isPending, onAction }: AssigneeActionProps) {
   const user = useCurrentUser()
   const [isConfirming, setIsConfirming] = useState(false)
-  const isMine = ticket.assignedToId === user?.id
 
-  if (ticket.assignedToId === null || isMine) {
+  if (ticket.assignedToId === null) {
     return (
-      <Button size="small" disabled={isPending} onClick={() => onAction(isMine ? 'unassign' : 'take')}>
-        {isMine ? 'Unassign' : 'Take'}
+      <Button size="small" disabled={isPending} onClick={() => onAction('take')}>
+        Take
       </Button>
     )
   }
 
-  if (!hasRole(user, RoleType.Admin)) return null
+  if (ticket.assignedToId === user?.id || !hasRole(user, RoleType.Admin)) return null
 
   return (
     <>

@@ -15,6 +15,7 @@ import FormattedText from '../components/FormattedText'
 import Loading from '../components/Loading'
 import MessagePage from '../components/MessagePage'
 import PageContainer from '../components/PageContainer'
+import ReleaseTicket from '../components/ReleaseTicket'
 import SidePanel from '../components/SidePanel'
 import TicketDetails from '../components/TicketDetails'
 import TicketForm from '../components/TicketForm'
@@ -56,15 +57,24 @@ function Ticket({ projectId, ticketId }: { projectId: string; ticketId: string }
   }
 
   const { id, title, description, customerId, attachments } = ticket.data
-  const canEdit = user?.id === customerId || hasRole(user, RoleType.Agent)
+  const isStaff = hasRole(user, RoleType.Agent)
+  const canEdit = user?.id === customerId || isStaff
 
   return (
     <UnsavedChangesGuard>
       <SidePanel
         name="details"
         storageKey="tusk.detailsPanel"
-        panel={<TicketDetails ticket={ticket.data} canManage={hasRole(user, RoleType.Agent) && !editedTicket} />}
-        actions={canEdit && !editedTicket && <CloseOrReopenTicket ticket={ticket.data} />}
+        panel={<TicketDetails ticket={ticket.data} canManage={isStaff && !editedTicket} />}
+        actions={
+          canEdit &&
+          !editedTicket && (
+            <Box sx={{ display: 'grid', gap: 1 }}>
+              {isStaff && <ReleaseTicket ticket={ticket.data} />}
+              <CloseOrReopenTicket ticket={ticket.data} />
+            </Box>
+          )
+        }
       >
         {editedTicket ? (
           <EditTicket ticket={editedTicket} onDone={() => setEditedTicket(null)} />
