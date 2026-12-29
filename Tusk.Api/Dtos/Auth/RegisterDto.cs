@@ -4,20 +4,20 @@ namespace Tusk.Api.Dtos.Auth
 {
     public class RegisterDto
     {
-        [Required]
-        [MaxLength(100)]
+        [Required(ErrorMessage = "Enter your first name.")]
+        [MaxLength(100, ErrorMessage = "Use at most 100 characters.")]
         public string FirstName { get; set; } = null!;
 
-        [Required]
-        [MaxLength(100)]
+        [Required(ErrorMessage = "Enter your last name.")]
+        [MaxLength(100, ErrorMessage = "Use at most 100 characters.")]
         public string LastName { get; set; } = null!;
 
-        [Required]
-        [EmailAddress]
-        [MaxLength(256)]
+        [Required(ErrorMessage = "Enter your email.")]
+        [EmailAddress(ErrorMessage = "That doesn't look like a valid email.")]
+        [MaxLength(256, ErrorMessage = "That email is too long.")]
         public string Email { get; set; } = null!;
 
-        [Required]
+        [Required(ErrorMessage = "Enter a password.")]
         public string Password { get; set; } = null!;
     }
 }

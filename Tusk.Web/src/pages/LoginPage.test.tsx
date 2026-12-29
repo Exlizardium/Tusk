@@ -75,8 +75,8 @@ describe('LoginPage', () => {
   })
 
   it.each([
-    [401, 'Invalid email or password.'],
-    [423, 'Account locked due to too many failed login attempts. Try again later.'],
+    [401, "That email or password isn't right."],
+    [423, 'Too many failed attempts. Wait a few minutes and try again.'],
   ])('shows the API message on a %i and stays on the page', async (status, message) => {
     mockLogin(() => HttpResponse.text(message, { status }))
     renderLoginPage()

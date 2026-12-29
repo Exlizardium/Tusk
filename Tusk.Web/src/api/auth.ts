@@ -1,12 +1,18 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { ApiError } from './ApiError'
 import { api } from './client'
-import type { LoginDto, UserWithRoleDto } from './types'
+import type { LoginDto, RegisterDto, UserWithRoleDto } from './types'
 
 export const currentUserQuery = queryOptions({
   queryKey: ['auth', 'me'],
   queryFn: ({ signal }) => api.get<UserWithRoleDto>('/api/auth/me', { signal }),
 })
+
+export function useRegister() {
+  return useMutation({
+    mutationFn: (details: RegisterDto) => api.post('/api/auth/register', details),
+  })
+}
 
 export function useLogin() {
   const queryClient = useQueryClient()

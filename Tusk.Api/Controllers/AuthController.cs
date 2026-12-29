@@ -49,7 +49,7 @@ namespace Tusk.Api.Controllers
         {
             var existingUser = await _userManager.FindByEmailAsync(dto.Email);
             if (existingUser != null)
-                return BadRequest("User already exists.");
+                return BadRequest("There's already an account with this email. Try logging in instead.");
 
             var user = new ApplicationUser
             {
@@ -75,15 +75,15 @@ namespace Tusk.Api.Controllers
             var user = await _userManager.FindByEmailAsync(dto.Email);
 
             if (user == null)
-                return Unauthorized("Invalid email or password.");
+                return Unauthorized("That email or password isn't right.");
 
             var result = await _signInManager.CheckPasswordSignInAsync(user, dto.Password, lockoutOnFailure: true);
 
             if (result.IsLockedOut)
-                return StatusCode(StatusCodes.Status423Locked, "Account locked due to too many failed login attempts. Try again later.");
+                return StatusCode(StatusCodes.Status423Locked, "Too many failed attempts. Wait a few minutes and try again.");
 
             if (!result.Succeeded)
-                return Unauthorized("Invalid email or password.");
+                return Unauthorized("That email or password isn't right.");
 
             var token = await GenerateJwtTokenAsync(user);
 

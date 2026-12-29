@@ -108,6 +108,17 @@ describe('api client: error shapes', () => {
       "Passwords must be at least 6 characters. Passwords must have at least one digit ('0'-'9').",
     )
     expect(error.body).toEqual(identityErrors)
+    expect(error.fieldErrors).toEqual({ password: identityErrors.map((e) => e.description) })
+  })
+
+  it('does not assign other Identity errors to the password field', async () => {
+    const identityErrors = [{ code: 'InvalidUserName', description: "Username 'a!b' is invalid." }]
+    server.use(http.post(`${API}/api/auth/register`, () => HttpResponse.json(identityErrors, { status: 400 })))
+
+    const error = await catchApiError(api.post('/api/auth/register', {}))
+
+    expect(error.message).toBe("Username 'a!b' is invalid.")
+    expect(error.fieldErrors).toBeUndefined()
   })
 
   it('maps ValidationProblemDetails to camelCase field errors', async () => {

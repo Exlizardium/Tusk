@@ -61,7 +61,10 @@ function toApiError(status: number, body: unknown): ApiError {
     const descriptions = body
       .map((item) => (isRecord(item) && typeof item.description === 'string' ? item.description : null))
       .filter((description) => description !== null)
-    return new ApiError(status, descriptions.length > 0 ? descriptions.join(' ') : fallback, { body })
+    return new ApiError(status, descriptions.length > 0 ? descriptions.join(' ') : fallback, {
+      body,
+      fieldErrors: toPasswordErrors(body),
+    })
   }
 
   if (isProblemDetails(body, status)) {
@@ -70,6 +73,15 @@ function toApiError(status: number, body: unknown): ApiError {
   }
 
   return new ApiError(status, fallback, { body })
+}
+
+function toPasswordErrors(identityErrors: unknown[]): FieldErrors | undefined {
+  const password = identityErrors
+    .filter(isRecord)
+    .filter(({ code }) => typeof code === 'string' && code.startsWith('Password'))
+    .map(({ description }) => description)
+    .filter((description) => typeof description === 'string')
+  return password.length > 0 ? { password } : undefined
 }
 
 function toFieldErrors(errors: Record<string, unknown>): FieldErrors {
