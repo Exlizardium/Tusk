@@ -1,7 +1,23 @@
 import { Typography } from '@mui/material'
+import { useQuery } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router'
+import { assignedTicketsQuery } from '../api/tickets'
+import TicketList from '../components/TicketList'
+import { readPage } from '../paging'
+import { readTicketFilters } from '../ticketFilters'
 
 function AssignedTicketsPage() {
-  return <Typography variant="h4">Assigned to me</Typography>
+  const [search] = useSearchParams()
+  const tickets = useQuery(assignedTicketsQuery({ page: readPage(search), ...readTicketFilters(search) }))
+
+  return (
+    <>
+      <Typography variant="h4" component="h1" gutterBottom>
+        Assigned to me
+      </Typography>
+      <TicketList tickets={tickets} columns={['project', 'customer']} emptyText="No tickets are assigned to you." />
+    </>
+  )
 }
 
 export default AssignedTicketsPage

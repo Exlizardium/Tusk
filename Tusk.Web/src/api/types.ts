@@ -85,6 +85,7 @@ export interface TicketDto {
   assignedToId: string | null
   assignedToName: string | null
   projectId: number
+  projectName: string
 }
 
 export interface CreateTicketDto {

@@ -44,7 +44,8 @@ namespace Tusk.Api.Services.Implementations
             CustomerName = (ticket.Customer.FirstName + " " + ticket.Customer.LastName).Trim(),
             AssignedToId = ticket.AssignedToId,
             AssignedToName = ticket.AssignedToId == null ? null : (ticket.AssignedTo!.FirstName + " " + ticket.AssignedTo.LastName).Trim(),
-            ProjectId = ticket.ProjectId
+            ProjectId = ticket.ProjectId,
+            ProjectName = ticket.Project.Name
         };
 
         private async Task<TicketDto> ProjectTicketAsync(int ticketId)

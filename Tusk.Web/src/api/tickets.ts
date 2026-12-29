@@ -13,13 +13,18 @@ function toQueryString({ page = 1, status, priority }: TicketListParams): string
   return search.toString()
 }
 
-export const projectTicketsQuery = (projectId: string, params: TicketListParams) =>
+const ticketListQuery = (path: `/${string}`, source: Record<string, string>, params: TicketListParams) =>
   queryOptions({
-    queryKey: ['tickets', 'list', { projectId, ...params }],
-    queryFn: ({ signal }) =>
-      api.get<PagedResultDto<TicketDto>>(
-        `/api/projects/${encodeURIComponent(projectId)}/tickets?${toQueryString(params)}`,
-        { signal },
-      ),
+    queryKey: ['tickets', 'list', { ...source, ...params }],
+    queryFn: ({ signal }) => api.get<PagedResultDto<TicketDto>>(`${path}?${toQueryString(params)}`, { signal }),
     placeholderData: keepPreviousData,
   })
+
+export const projectTicketsQuery = (projectId: string, params: TicketListParams) =>
+  ticketListQuery(`/api/projects/${encodeURIComponent(projectId)}/tickets`, { projectId }, params)
+
+export const myTicketsQuery = (params: TicketListParams) =>
+  ticketListQuery('/api/tickets/mine', { scope: 'mine' }, params)
+
+export const assignedTicketsQuery = (params: TicketListParams) =>
+  ticketListQuery('/api/tickets/assigned', { scope: 'assigned' }, params)

@@ -126,6 +126,40 @@ namespace Tusk.Api.Tests.Integration
         }
 
         [Fact]
+        public async Task TicketLists_ReturnEachTicketsOwnProjectName()
+        {
+            var agent = await _factory.LoginAsNewUserAsync("Agent");
+            var first = await _factory.SeedAsync(new Project { Name = "Website", CreatedById = agent.Id });
+            var second = await _factory.SeedAsync(new Project { Name = "Mobile app", CreatedById = agent.Id });
+            var inFirst = await _factory.SeedTicketAsync(first.Id, agent.Id, assignedToId: agent.Id);
+            var inSecond = await _factory.SeedTicketAsync(second.Id, agent.Id, assignedToId: agent.Id);
+
+            foreach (var url in new[] { "/api/tickets/mine", "/api/tickets/assigned" })
+            {
+                var result = await agent.Client.GetFromJsonAsync<PagedResultDto<TicketDto>>(url);
+
+                Assert.Equal(2, result!.Items.Count());
+                Assert.Equal("Website", result.Items.Single(t => t.Id == inFirst.Id).ProjectName);
+                Assert.Equal("Mobile app", result.Items.Single(t => t.Id == inSecond.Id).ProjectName);
+            }
+        }
+
+        [Fact]
+        public async Task CreateAndGetById_ReturnProjectName()
+        {
+            var customer = await _factory.LoginAsNewUserAsync("Customer");
+            var project = await _factory.SeedAsync(new Project { Name = "Website", CreatedById = customer.Id });
+
+            var created = await ReadTicketAsync(await customer.Client.PostAsJsonAsync(
+                $"/api/projects/{project.Id}/tickets", new CreateTicketDto { Title = "New", Priority = TicketPriority.Low }));
+            var loaded = await ReadTicketAsync(await customer.Client.GetAsync(
+                $"/api/projects/{project.Id}/tickets/{created.Id}"));
+
+            Assert.Equal("Website", created.ProjectName);
+            Assert.Equal("Website", loaded.ProjectName);
+        }
+
+        [Fact]
         public async Task Create_ReturnsCustomerName_AndNullAssigneeName()
         {
             var project = await SeedProjectAsync();

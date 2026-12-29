@@ -1,4 +1,4 @@
-import { Box, Button, Typography } from '@mui/material'
+import { Button, Typography } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { ApiError } from '../api/ApiError'
@@ -8,9 +8,7 @@ import { projectQuery } from '../api/projects'
 import { projectTicketsQuery } from '../api/tickets'
 import ErrorAlert from '../components/ErrorAlert'
 import Loading from '../components/Loading'
-import Pager from '../components/Pager'
-import TicketFilters from '../components/TicketFilters'
-import TicketTable from '../components/TicketTable'
+import TicketList from '../components/TicketList'
 import { readPage } from '../paging'
 import { readTicketFilters } from '../ticketFilters'
 
@@ -24,12 +22,10 @@ function TicketListPage() {
 
 function ProjectTickets({ projectId }: { projectId: string }) {
   const [search] = useSearchParams()
-  const showCustomer = hasRole(useCurrentUser(), RoleType.Agent)
-  const filters = readTicketFilters(search)
-  const isFiltered = filters.status !== undefined || filters.priority !== undefined
+  const isStaff = hasRole(useCurrentUser(), RoleType.Agent)
 
   const project = useQuery(projectQuery(projectId))
-  const tickets = useQuery(projectTicketsQuery(projectId, { page: readPage(search), ...filters }))
+  const tickets = useQuery(projectTicketsQuery(projectId, { page: readPage(search), ...readTicketFilters(search) }))
 
   if (isMissing(project.error)) return <ProjectNotFound />
   if (!project.data) {
@@ -41,26 +37,16 @@ function ProjectTickets({ projectId }: { projectId: string }) {
       <Typography variant="h4" component="h1" noWrap title={project.data.name} gutterBottom>
         {project.data.name}
       </Typography>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2, mb: 2 }}>
-        <TicketFilters />
-        {tickets.data && (
-          <Typography variant="body2" color="textSecondary">
-            {tickets.data.totalCount} {tickets.data.totalCount === 1 ? 'ticket' : 'tickets'}
-          </Typography>
-        )}
-        <Button component={Link} to={`/projects/${projectId}/tickets/new`} variant="contained" sx={{ ml: 'auto' }}>
-          New ticket
-        </Button>
-      </Box>
-      {!tickets.data && !tickets.error && <Loading />}
-      {!tickets.data && tickets.error && <ErrorAlert error={tickets.error} onRetry={() => tickets.refetch()} />}
-      {tickets.data?.totalCount === 0 && (
-        <Typography>{isFiltered ? 'No tickets match these filters.' : 'There are no tickets yet.'}</Typography>
-      )}
-      {tickets.data && tickets.data.items.length > 0 && (
-        <TicketTable tickets={tickets.data.items} showCustomer={showCustomer} dimmed={tickets.isPlaceholderData} />
-      )}
-      {tickets.data && <Pager totalPages={tickets.data.totalPages} />}
+      <TicketList
+        tickets={tickets}
+        columns={isStaff ? ['customer', 'assignee'] : ['assignee']}
+        emptyText="There are no tickets yet."
+        action={
+          <Button component={Link} to={`/projects/${projectId}/tickets/new`} variant="contained">
+            New ticket
+          </Button>
+        }
+      />
     </>
   )
 }

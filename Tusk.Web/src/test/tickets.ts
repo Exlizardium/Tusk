@@ -1,0 +1,53 @@
+import { http, HttpResponse } from 'msw'
+import { TicketPriority, TicketStatus } from '../api/enums'
+import type { TicketDto } from '../api/types'
+import { API, server } from './server'
+
+export function ticket(id: number, overrides: Partial<TicketDto> = {}): TicketDto {
+  return {
+    id,
+    version: 1,
+    title: `Ticket ${id}`,
+    description: null,
+    status: TicketStatus.Open,
+    priority: TicketPriority.Medium,
+    createdAt: '2026-03-15T12:00:00Z',
+    updatedAt: null,
+    closedAt: null,
+    closedById: null,
+    closedByName: null,
+    closeReason: null,
+    customerId: 'c1',
+    customerName: 'Cara Customer',
+    assignedToId: null,
+    assignedToName: null,
+    projectId: 7,
+    projectName: 'Website',
+    ...overrides,
+  }
+}
+
+export function mockTickets(path: string, tickets: TicketDto[]) {
+  const requests: string[] = []
+  server.use(
+    http.get(`${API}${path}`, ({ request }) => {
+      const { search, searchParams } = new URL(request.url)
+      requests.push(search)
+      const matches = tickets.filter(
+        (t) =>
+          (!searchParams.has('status') || t.status === Number(searchParams.get('status'))) &&
+          (!searchParams.has('priority') || t.priority === Number(searchParams.get('priority'))),
+      )
+      const page = Number(searchParams.get('page'))
+      const pageSize = Number(searchParams.get('pageSize'))
+      return HttpResponse.json({
+        items: matches.slice((page - 1) * pageSize, page * pageSize),
+        page,
+        pageSize,
+        totalCount: matches.length,
+        totalPages: Math.ceil(matches.length / pageSize),
+      })
+    }),
+  )
+  return requests
+}

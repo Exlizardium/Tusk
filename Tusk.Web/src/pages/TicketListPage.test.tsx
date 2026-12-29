@@ -8,55 +8,10 @@ import { RoleType, TicketPriority, TicketStatus } from '../api/enums'
 import type { TicketDto } from '../api/types'
 import { createTestQueryClient, renderWithQueryClient } from '../test/render'
 import { API, server } from '../test/server'
+import { mockTickets as mockTicketsAt, ticket } from '../test/tickets'
 import TicketListPage from './TicketListPage'
 
-function ticket(id: number, overrides: Partial<TicketDto> = {}): TicketDto {
-  return {
-    id,
-    version: 1,
-    title: `Ticket ${id}`,
-    description: null,
-    status: TicketStatus.Open,
-    priority: TicketPriority.Medium,
-    createdAt: '2026-03-15T12:00:00Z',
-    updatedAt: null,
-    closedAt: null,
-    closedById: null,
-    closedByName: null,
-    closeReason: null,
-    customerId: 'c1',
-    customerName: 'Cara Customer',
-    assignedToId: null,
-    assignedToName: null,
-    projectId: 7,
-    ...overrides,
-  }
-}
-
-function mockTickets(tickets: TicketDto[]) {
-  const requests: string[] = []
-  server.use(
-    http.get(`${API}/api/projects/7/tickets`, ({ request }) => {
-      const { search, searchParams } = new URL(request.url)
-      requests.push(search)
-      const matches = tickets.filter(
-        (t) =>
-          (!searchParams.has('status') || t.status === Number(searchParams.get('status'))) &&
-          (!searchParams.has('priority') || t.priority === Number(searchParams.get('priority'))),
-      )
-      const page = Number(searchParams.get('page'))
-      const pageSize = Number(searchParams.get('pageSize'))
-      return HttpResponse.json({
-        items: matches.slice((page - 1) * pageSize, page * pageSize),
-        page,
-        pageSize,
-        totalCount: matches.length,
-        totalPages: Math.ceil(matches.length / pageSize),
-      })
-    }),
-  )
-  return requests
-}
+const mockTickets = (tickets: TicketDto[]) => mockTicketsAt('/api/projects/7/tickets', tickets)
 
 function CurrentUrl() {
   const { pathname, search } = useLocation()
@@ -137,6 +92,7 @@ describe('TicketListPage', () => {
     await screen.findByRole('link', { name: 'Ticket 1' })
     expect(screen.queryAllByRole('columnheader', { name: 'Customer' })).toHaveLength(count)
     expect(screen.queryAllByText('Cara Customer')).toHaveLength(count)
+    expect(screen.queryByRole('columnheader', { name: 'Project' })).not.toBeInTheDocument()
   })
 
   it.each(['Login is broken', 'Unassigned'])('opens the ticket when clicking %j in a row', async (text) => {

@@ -27,5 +27,6 @@ namespace Tusk.Api.Dtos.Tickets
         public string? AssignedToName { get; set; }
 
         public int ProjectId { get; set; }
+        public string ProjectName { get; set; } = null!;
     }
 }
