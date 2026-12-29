@@ -471,3 +471,123 @@ describe('closing and reopening', () => {
     expect(screen.queryByRole('button', { name: 'Close ticket' })).not.toBeInTheDocument()
   })
 })
+
+describe('staff actions in the details panel', () => {
+  const held = { assignedToId: 'a1', assignedToName: 'Adam Agent' }
+  const button = (name: string) => screen.queryByRole('button', { name })
+
+  function mockAction(action: string, store: { ticket: TicketDto }, changes: Partial<TicketDto>, refusal?: string) {
+    const requests: { search: string; body: unknown }[] = []
+    server.use(
+      http.put(`${url}/${action}`, async ({ request }) => {
+        const text = await request.text()
+        requests.push({ search: new URL(request.url).search, body: text && JSON.parse(text) })
+        store.ticket = { ...store.ticket, ...changes, version: store.ticket.version + 1 }
+        return refusal ? HttpResponse.text(refusal, { status: 409 }) : HttpResponse.json(store.ticket)
+      }),
+    )
+    return requests
+  }
+
+  it.each([
+    ['Status', 'status', 'In progress', { status: TicketStatus.InProgress }],
+    ['Priority', 'priority', 'Critical', { priority: TicketPriority.Critical }],
+  ])('saves %s as soon as it is picked', async (label, action, option, changes) => {
+    const requests = mockAction(action, mockTicket(), changes)
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('combobox', { name: label }))
+    await userEvent.click(screen.getByRole('option', { name: option }))
+
+    await waitFor(() => expect(requests).toEqual([{ search: '', body: changes }]))
+    await waitFor(() => expect(screen.getByRole('combobox', { name: label })).not.toHaveAttribute('aria-disabled', 'true'))
+    expect(detail(label)).toHaveTextContent(option)
+  })
+
+  it('leaves closing to its own button', async () => {
+    mockTicket()
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Status' }))
+
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Open', 'In progress'])
+  })
+
+  it('explains a refused change and shows the latest version', async () => {
+    mockAction('status', mockTicket(), { status: TicketStatus.Closed }, 'Reopen the ticket before changing its status.')
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Status' }))
+    await userEvent.click(screen.getByRole('option', { name: 'In progress' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Reopen the ticket before changing its status.')
+    await waitFor(() => expect(detail('Status')).toHaveTextContent('Closed'))
+  })
+
+  it('takes a free ticket', async () => {
+    const changes = { assignedToId: 'u1', assignedToName: 'Ann Lee', status: TicketStatus.InProgress }
+    const requests = mockAction('take', mockTicket(), changes)
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Take' }))
+
+    expect(await screen.findByRole('button', { name: 'Unassign' })).toBeInTheDocument()
+    expect(detail('Assigned to')).toHaveTextContent('Ann Lee')
+    expect(detail('Status')).toHaveTextContent('In progress')
+    expect(requests).toEqual([{ search: '', body: '' }])
+  })
+
+  it('gives your own ticket back', async () => {
+    const store = mockTicket({ assignedToId: 'u1', assignedToName: 'Ann Lee' })
+    mockAction('unassign', store, { assignedToId: null, assignedToName: null })
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Unassign' }))
+
+    expect(await screen.findByRole('button', { name: 'Take' })).toBeInTheDocument()
+  })
+
+  it('lets an admin take over, after asking', async () => {
+    const requests = mockAction('take', mockTicket(held), { assignedToId: 'u1', assignedToName: 'Ann Lee' })
+    renderPage({ role: RoleType.Admin })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Take over' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Take over this ticket?' }))
+    expect(dialog.getByText(/Adam Agent is working on it now/)).toBeInTheDocument()
+    expect(requests).toEqual([])
+    await userEvent.click(dialog.getByRole('button', { name: 'Take over' }))
+
+    expect(await screen.findByRole('button', { name: 'Unassign' })).toBeInTheDocument()
+    expect(requests).toEqual([{ search: '?takeOver=true', body: '' }])
+  })
+
+  it("doesn't let an agent touch a colleague's assignment", async () => {
+    mockTicket(held)
+    renderPage()
+
+    await screen.findByRole('heading', { name: 'Login is broken' })
+    for (const name of ['Take', 'Take over', 'Unassign']) expect(button(name)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['a customer', { role: RoleType.Customer, userId: 'c1' }, {}, []],
+    ['staff on a closed ticket', {}, { status: TicketStatus.Closed }, ['Priority']],
+  ])('is read-only for %s', async (_, user, overrides, editable) => {
+    mockTicket(overrides)
+    renderPage(user)
+
+    await screen.findByRole('heading', { name: 'Login is broken' })
+    expect(['Status', 'Priority'].filter((name) => screen.queryByRole('combobox', { name }))).toEqual(editable)
+    expect(button('Take')).not.toBeInTheDocument()
+  })
+
+  it('is read-only while the ticket is being edited, since it would block the save', async () => {
+    mockTicket()
+    renderPage()
+
+    await startEditing()
+
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(button('Take')).not.toBeInTheDocument()
+  })
+})

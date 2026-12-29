@@ -237,11 +237,12 @@ namespace Tusk.Api.Services.Implementations
             return await ProjectTicketAsync(ticket.Id);
         }
 
-        public async Task<TicketDto?> AssignTicketAsync(int projectId, int ticketId, AssignTicketDto dto)
+        public async Task<TicketDto?> AssignTicketAsync(int projectId, int ticketId, int expectedVersion, AssignTicketDto dto)
         {
             var ticket = await LocateTicketAsync(projectId, ticketId);
             if (ticket == null) return null;
 
+            _context.ExpectVersion(ticket, expectedVersion);
             ticket.AssignedToId = dto.AssignedToId;
             ticket.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
@@ -249,23 +250,26 @@ namespace Tusk.Api.Services.Implementations
             return await ProjectTicketAsync(ticket.Id);
         }
 
-        public async Task<TicketDto?> TakeTicketAsync(int projectId, int ticketId, string userId)
+        public async Task<TicketDto?> TakeTicketAsync(int projectId, int ticketId, int expectedVersion, string userId)
         {
             var ticket = await LocateTicketAsync(projectId, ticketId);
             if (ticket == null) return null;
 
+            _context.ExpectVersion(ticket, expectedVersion);
             ticket.AssignedToId = userId;
+            ticket.Status = TicketStatus.InProgress;
             ticket.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
 
             return await ProjectTicketAsync(ticket.Id);
         }
 
-        public async Task<TicketDto?> UnassignTicketAsync(int projectId, int ticketId)
+        public async Task<TicketDto?> UnassignTicketAsync(int projectId, int ticketId, int expectedVersion)
         {
             var ticket = await LocateTicketAsync(projectId, ticketId);
             if (ticket == null) return null;
 
+            _context.ExpectVersion(ticket, expectedVersion);
             ticket.AssignedToId = null;
             ticket.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();

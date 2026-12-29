@@ -14,14 +14,14 @@ import {
 import { useId, useState } from 'react'
 import { errorMessage } from '../api/ApiError'
 import { ticketCloseReasonLabels, ticketCloseReasonValues, type TicketCloseReason } from '../api/enums'
-import { useCloseTicket } from '../api/tickets'
+import { useTicketAction } from '../api/tickets'
 import type { TicketDto } from '../api/types'
 
 function CloseTicketDialog({ ticket, onDone }: { ticket: TicketDto; onDone: () => void }) {
   const titleId = useId()
   const reasonId = useId()
   const [reason, setReason] = useState<TicketCloseReason | null>(null)
-  const closeTicket = useCloseTicket(ticket)
+  const closeTicket = useTicketAction()
 
   return (
     <Dialog
@@ -64,7 +64,7 @@ function CloseTicketDialog({ ticket, onDone }: { ticket: TicketDto; onDone: () =
           variant="contained"
           disabled={reason === null}
           loading={closeTicket.isPending}
-          onClick={() => reason !== null && closeTicket.mutate({ reason }, { onSuccess: onDone })}
+          onClick={() => reason !== null && closeTicket.mutate({ ticket, action: 'close', body: { reason } }, { onSuccess: onDone })}
         >
           Close ticket
         </Button>

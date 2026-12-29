@@ -60,8 +60,8 @@ The API runs at `http://localhost:5054`, with Swagger UI at `http://localhost:50
 | Role | Can |
 |---|---|
 | Customer | File tickets, see, comment on, close and reopen their own tickets |
-| Agent | Work on any ticket: assign, change status and priority |
-| Admin | Everything an agent can, plus manage projects and user roles |
+| Agent | Work on any ticket: take, assign, change status and priority |
+| Admin | Everything an agent can, plus take over a colleague's ticket, manage projects and user roles |
 
 New users always register as **Customer**. An admin can change a user's role via `PUT /api/admin/users/{userId}/role` (each user has exactly one role; the last admin can't be demoted). A role change applies once the user logs in again, as login tokens are valid for 60 minutes.
 
@@ -102,6 +102,8 @@ Outside local development the cookie is marked `Secure`, so it needs HTTPS. Set 
 Tickets and projects carry a `version` number that goes up on every change. When editing a ticket's content or a project, send back the `version` you last read. If someone changed it in the meantime, you get `409 Conflict` with the current data, so nothing is silently overwritten.
 
 To attach files, upload each one first, then list the returned ids as `attachmentIds` when creating a comment or a ticket, or editing a ticket. Limits: 10 MB per file, 5 files per comment or ticket; images, PDF, text, Office and zip files. Uploads that are never used are deleted after a day. With Docker, files are kept in the `attachments-data` volume; with `dotnet run`, in `Tusk.Api/App_Data/attachments` (change it with `Attachments:Path`).
+
+Only one person works on a ticket at a time. `PUT .../tickets/{id}/take` assigns a free ticket to you and sets it to in progress; if someone already has it, you get `409 Conflict`. Only the person who has a ticket, or an admin, can reassign or unassign it. Admins can take it over with `take?takeOver=true`.
 
 See Swagger UI for the full list, request bodies and responses.
 

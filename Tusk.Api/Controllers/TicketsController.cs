@@ -36,6 +36,9 @@ namespace Tusk.Api.Controllers
             return User.IsInRole("Agent") || User.IsInRole("Admin");
         }
 
+        private static bool IsHeldBySomeoneElse(TicketDto ticket, string userId) =>
+            ticket.AssignedToId != null && ticket.AssignedToId != userId;
+
         [Authorize]
         [HttpGet]
         public async Task<IActionResult> GetAll(int projectId, [FromQuery] TicketQueryParams query)
@@ -211,7 +214,13 @@ namespace Tusk.Api.Controllers
             if (!await _userManager.IsInRoleAsync(assignee, "Agent") && !await _userManager.IsInRoleAsync(assignee, "Admin"))
                 return BadRequest("Assignee must be an Agent or Admin");
 
-            var updatedTicket = await _ticketService.AssignTicketAsync(projectId, id, dto);
+            var existing = await _ticketService.GetTicketByIdAsync(projectId, id);
+            if (existing == null) return NotFound();
+
+            if (IsHeldBySomeoneElse(existing, userId) && !User.IsInRole("Admin"))
+                return Conflict($"{existing.AssignedToName} has this ticket. Only they or an admin can hand it over.");
+
+            var updatedTicket = await _ticketService.AssignTicketAsync(projectId, id, existing.Version, dto);
             if (updatedTicket == null)
                 return NotFound();
 
@@ -220,13 +229,25 @@ namespace Tusk.Api.Controllers
 
         [Authorize(Roles = "Agent,Admin")]
         [HttpPut("{id}/take")]
-        public async Task<IActionResult> TakeTicket(int projectId, int id)
+        public async Task<IActionResult> TakeTicket(int projectId, int id, [FromQuery] bool takeOver = false)
         {
             var userId = GetUserId();
             if (userId == null)
                 return Unauthorized();
 
-            var updatedTicket = await _ticketService.TakeTicketAsync(projectId, id, userId);
+            if (takeOver && !User.IsInRole("Admin"))
+                return Forbid();
+
+            var existing = await _ticketService.GetTicketByIdAsync(projectId, id);
+            if (existing == null) return NotFound();
+
+            if (existing.Status == TicketStatus.Closed)
+                return Conflict("This ticket is closed. Reopen it first.");
+
+            if (IsHeldBySomeoneElse(existing, userId) && !takeOver)
+                return Conflict($"{existing.AssignedToName} already has this ticket.");
+
+            var updatedTicket = await _ticketService.TakeTicketAsync(projectId, id, existing.Version, userId);
             if (updatedTicket == null)
                 return NotFound();
 
@@ -241,7 +262,13 @@ namespace Tusk.Api.Controllers
             if (userId == null)
                 return Unauthorized();
 
-            var updatedTicket = await _ticketService.UnassignTicketAsync(projectId, id);
+            var existing = await _ticketService.GetTicketByIdAsync(projectId, id);
+            if (existing == null) return NotFound();
+
+            if (IsHeldBySomeoneElse(existing, userId) && !User.IsInRole("Admin"))
+                return Conflict($"{existing.AssignedToName} has this ticket. Only they or an admin can hand it over.");
+
+            var updatedTicket = await _ticketService.UnassignTicketAsync(projectId, id, existing.Version);
             if (updatedTicket == null)
                 return NotFound();
 

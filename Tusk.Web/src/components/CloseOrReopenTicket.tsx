@@ -2,13 +2,13 @@ import { Alert, Box, Button } from '@mui/material'
 import { useState } from 'react'
 import { errorMessage } from '../api/ApiError'
 import { TicketStatus } from '../api/enums'
-import { useReopenTicket } from '../api/tickets'
+import { useTicketAction } from '../api/tickets'
 import type { TicketDto } from '../api/types'
 import CloseTicketDialog from './CloseTicketDialog'
 
 function CloseOrReopenTicket({ ticket }: { ticket: TicketDto }) {
   const [isClosing, setIsClosing] = useState(false)
-  const reopenTicket = useReopenTicket(ticket)
+  const reopenTicket = useTicketAction()
   const isClosed = ticket.status === TicketStatus.Closed
 
   const startClosing = () => {
@@ -23,7 +23,7 @@ function CloseOrReopenTicket({ ticket }: { ticket: TicketDto }) {
         fullWidth
         variant="outlined"
         loading={reopenTicket.isPending}
-        onClick={() => (isClosed ? reopenTicket.mutate() : startClosing())}
+        onClick={() => (isClosed ? reopenTicket.mutate({ ticket, action: 'reopen' }) : startClosing())}
       >
         {isClosed ? 'Reopen ticket' : 'Close ticket'}
       </Button>

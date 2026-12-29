@@ -11,10 +11,12 @@ import {
   Typography,
   type SxProps,
 } from '@mui/material'
+import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ticketPriorityLabels, ticketStatusLabels, type TicketSortColumn } from '../api/enums'
 import type { TicketDto } from '../api/types'
 import { formatDate } from '../format'
+import { ticketPath } from '../ticketPath'
 import type { TicketSort } from '../ticketSort'
 
 export type OptionalTicketColumn = 'project' | 'customer' | 'assignee'
@@ -25,21 +27,25 @@ interface TicketTableProps {
   sort: TicketSort
   onSort: (column: TicketSortColumn) => void
   dimmed: boolean
-  reserveRowAction?: boolean
+  rowAction?: (ticket: TicketDto) => ReactNode
 }
 
 const wideOnlySx = { display: { xs: 'none', md: 'table-cell' } }
 const widestOnlySx = { display: { xs: 'none', lg: 'table-cell' } }
 
-const ticketPath = (ticket: TicketDto) => `/projects/${ticket.projectId}/tickets/${ticket.id}`
+const rowActionSx = {
+  '& [data-row-action]': { opacity: 0 },
+  '&:hover [data-row-action], &:focus-within [data-row-action]': { opacity: 1 },
+  '@media (hover: none)': { '& [data-row-action]': { opacity: 1 } },
+}
 
-function TicketTable({ tickets, columns, sort, onSort, dimmed, reserveRowAction = false }: TicketTableProps) {
+function TicketTable({ tickets, columns, sort, onSort, dimmed, rowAction }: TicketTableProps) {
   const navigate = useNavigate()
   const showProject = columns.includes('project')
   const showCustomer = columns.includes('customer')
   const showAssignee = columns.includes('assignee')
   const customerSx = showProject && showAssignee ? widestOnlySx : wideOnlySx
-  const nameWidth = reserveRowAction ? { md: 130, lg: 160 } : 160
+  const nameWidth = rowAction ? { md: 130, lg: 160 } : 160
 
   const sortHeader = (column: TicketSortColumn, label: string, sx?: SxProps) => (
     <SortHeader column={column} label={label} sort={sort} onSort={onSort} sx={sx} />
@@ -57,12 +63,17 @@ function TicketTable({ tickets, columns, sort, onSort, dimmed, reserveRowAction 
             {showCustomer && sortHeader('customer', 'Customer', { ...customerSx, width: nameWidth })}
             {showAssignee && sortHeader('assignedTo', 'Assigned to', { ...wideOnlySx, width: nameWidth })}
             {sortHeader('created', 'Created', { ...wideOnlySx, width: 140 })}
-            {reserveRowAction && <TableCell sx={{ ...wideOnlySx, width: 90 }} />}
+            {rowAction && <TableCell sx={{ ...wideOnlySx, width: 90 }} />}
           </TableRow>
         </TableHead>
         <TableBody>
           {tickets.map((ticket) => (
-            <TableRow key={ticket.id} hover onClick={() => navigate(ticketPath(ticket))} sx={{ cursor: 'pointer' }}>
+            <TableRow
+              key={ticket.id}
+              hover
+              onClick={() => navigate(ticketPath(ticket))}
+              sx={{ cursor: 'pointer', ...rowActionSx }}
+            >
               <TableCell>
                 <Typography variant="body2" noWrap title={ticket.title}>
                   <MuiLink
@@ -105,7 +116,11 @@ function TicketTable({ tickets, columns, sort, onSort, dimmed, reserveRowAction 
                 </TableCell>
               )}
               <TableCell sx={wideOnlySx}>{formatDate(ticket.createdAt)}</TableCell>
-              {reserveRowAction && <TableCell sx={wideOnlySx} />}
+              {rowAction && (
+                <TableCell data-row-action sx={{ ...wideOnlySx, py: 0, px: 1 }}>
+                  {rowAction(ticket)}
+                </TableCell>
+              )}
             </TableRow>
           ))}
         </TableBody>

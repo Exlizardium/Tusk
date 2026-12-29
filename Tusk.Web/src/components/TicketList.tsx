@@ -18,7 +18,7 @@ interface TicketListProps {
   action?: ReactNode
   filterDefaults?: TicketFilterValues
   defaultSort?: TicketSort
-  reserveRowAction?: boolean
+  rowAction?: (ticket: TicketDto) => ReactNode
 }
 
 function TicketList({
@@ -28,7 +28,7 @@ function TicketList({
   action,
   filterDefaults = {},
   defaultSort = NEWEST_FIRST,
-  reserveRowAction = false,
+  rowAction,
 }: TicketListProps) {
   const [search, setSearch] = useSearchParams()
   const sort = readTicketSort(search) ?? defaultSort
@@ -61,7 +61,7 @@ function TicketList({
           sort={sort}
           onSort={(column) => setSearch(toggleSort(search, column, sort, defaultSort))}
           dimmed={tickets.isPlaceholderData}
-          reserveRowAction={reserveRowAction}
+          rowAction={rowAction}
         />
       )}
       {tickets.data && <Pager totalPages={tickets.data.totalPages} />}

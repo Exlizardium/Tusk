@@ -1,9 +1,11 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { TicketPriority, TicketStatus } from '../api/enums'
 import { renderWithQueryClient } from '../test/render'
+import { API, server } from '../test/server'
 import { mockTickets, ticket } from '../test/tickets'
 import QueuePage from './QueuePage'
 
@@ -109,5 +111,52 @@ describe('QueuePage', () => {
     expect(await screen.findByText('No tickets are waiting. Nice work!')).toBeInTheDocument()
     await choose('Priority', 'Low')
     expect(await screen.findByText('No tickets match these filters.')).toBeInTheDocument()
+  })
+})
+
+describe('taking a ticket from the queue', () => {
+  const take = (id: number) => screen.findByRole('button', { name: `Take Ticket ${id}` })
+
+  it('takes the ticket and opens it', async () => {
+    mockTickets('/api/tickets', mixed)
+    const taken: string[] = []
+    server.use(
+      http.put(`${API}/api/projects/7/tickets/:id/take`, ({ params, request }) => {
+        taken.push(params.id + new URL(request.url).search)
+        return HttpResponse.json(ticket(4, { assignedToId: 'u1', status: TicketStatus.InProgress }))
+      }),
+    )
+    renderPage()
+
+    await userEvent.click(await take(4))
+
+    await waitFor(() => expect(currentUrl()).toBe('/projects/7/tickets/4'))
+    expect(taken).toEqual(['4'])
+  })
+
+  it('explains when a colleague was faster, stays in the queue and reloads it', async () => {
+    const requests = mockTickets('/api/tickets', mixed)
+    server.use(
+      http.put(`${API}/api/projects/7/tickets/4/take`, () => HttpResponse.text('Adam Agent already has this ticket.', { status: 409 })),
+    )
+    renderPage()
+
+    await userEvent.click(await take(4))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Adam Agent already has this ticket.')
+    expect(currentUrl()).toBe('/queue')
+    await waitFor(() => expect(requests).toHaveLength(2))
+  })
+
+  it('offers it only for tickets that are free and not closed', async () => {
+    mockTickets('/api/tickets', mixed)
+    renderPage('?status=all&unassigned=all')
+
+    await screen.findByText('5 tickets')
+    expect(screen.getAllByRole('button', { name: /^Take/ }).map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Take Ticket 1',
+      'Take Ticket 4',
+      'Take Ticket 5',
+    ])
   })
 })
