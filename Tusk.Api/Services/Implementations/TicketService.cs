@@ -98,6 +98,7 @@ namespace Tusk.Api.Services.Implementations
 
             var items = await source
                 .OrderByDescending(t => t.CreatedAt)
+                .ThenByDescending(t => t.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .Select(ToDtoExpression)

@@ -54,6 +54,7 @@ namespace Tusk.Api.Services.Implementations
 
             var projects = await _context.Projects
                 .OrderByDescending(p => p.CreatedAt)
+                .ThenByDescending(p => p.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();

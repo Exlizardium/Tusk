@@ -53,6 +53,25 @@ namespace Tusk.Api.Tests.Services
             Assert.Equal(3, result.TotalPages);
         }
 
+        [Fact]
+        public async Task GetAllProjectsAsync_OrdersByIdDescending_WhenCreatedAtTheSameTime()
+        {
+            var user = await _db.AddUserAsync();
+            var createdAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            for (var i = 1; i <= 4; i++)
+            {
+                await _db.AddProjectAsync($"Project {i}", user.Id, createdAt);
+            }
+
+            await using var context = _db.CreateContext();
+            var service = new ProjectService(context);
+            var first = await service.GetAllProjectsAsync(new ProjectQueryParams { Page = 1, PageSize = 2 });
+            var second = await service.GetAllProjectsAsync(new ProjectQueryParams { Page = 2, PageSize = 2 });
+
+            Assert.Equal(["Project 4", "Project 3"], first.Items.Select(p => p.Name));
+            Assert.Equal(["Project 2", "Project 1"], second.Items.Select(p => p.Name));
+        }
+
         [Theory]
         [InlineData(0, 0, 1, 1)]
         [InlineData(-3, 500, 1, 100)]

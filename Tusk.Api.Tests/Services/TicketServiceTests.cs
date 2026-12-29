@@ -439,6 +439,26 @@ namespace Tusk.Api.Tests.Services
             Assert.Equal(3, result.TotalPages);
         }
 
+        [Fact]
+        public async Task GetAllTicketsAsync_OrdersByIdDescending_WhenCreatedAtTheSameTime()
+        {
+            var customer = await _db.AddUserAsync();
+            var project = await _db.AddProjectAsync("Alpha", customer.Id);
+            var createdAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            for (var i = 1; i <= 4; i++)
+            {
+                await _db.AddTicketAsync(project.Id, customer.Id, $"Ticket {i}", createdAt: createdAt);
+            }
+
+            await using var context = _db.CreateContext();
+            var service = new TicketService(context);
+            var first = await service.GetAllTicketsAsync(project.Id, new TicketQueryParams { Page = 1, PageSize = 2 }, customerId: null);
+            var second = await service.GetAllTicketsAsync(project.Id, new TicketQueryParams { Page = 2, PageSize = 2 }, customerId: null);
+
+            Assert.Equal(["Ticket 4", "Ticket 3"], first.Items.Select(t => t.Title));
+            Assert.Equal(["Ticket 2", "Ticket 1"], second.Items.Select(t => t.Title));
+        }
+
         [Theory]
         [InlineData(0, 0, 1, 1)]
         [InlineData(-3, 500, 1, 100)]
