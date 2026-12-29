@@ -20,6 +20,8 @@ namespace Tusk.Api.Tests.Infrastructure
     {
         public const string Password = "Passw0rd!";
 
+        public string AttachmentsPath { get; } = Path.Combine(Path.GetTempPath(), $"tusk-tests-{Guid.NewGuid():N}");
+
         protected abstract void ConfigureDatabase(DbContextOptionsBuilder options);
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -27,12 +29,21 @@ namespace Tusk.Api.Tests.Infrastructure
             builder.UseEnvironment("Testing");
             builder.UseSetting("Jwt:Key", "integration-tests-only-signing-key-0123456789abcdefghijklmnopqrstuvwxyz");
 
+            builder.UseSetting("Attachments:Path", AttachmentsPath);
+
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
                 services.RemoveAll<DbContextOptions<AppDbContext>>();
                 services.AddDbContext<AppDbContext>(ConfigureDatabase);
             });
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            if (disposing && Directory.Exists(AttachmentsPath))
+                Directory.Delete(AttachmentsPath, recursive: true);
         }
 
         public async Task<T> SeedAsync<T>(T entity) where T : class

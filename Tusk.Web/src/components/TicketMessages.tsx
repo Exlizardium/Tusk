@@ -15,8 +15,8 @@ function TicketMessages({ ticketId }: { ticketId: number }) {
   const createComment = useCreateComment(ticketId)
   const scrollArea = useRef<HTMLDivElement>(null)
 
-  const send = async (message: string) => {
-    await createComment.mutateAsync({ message })
+  const send = async (message: string, attachmentIds: string[]) => {
+    await createComment.mutateAsync({ message, attachmentIds })
     if (scrollArea.current) scrollArea.current.scrollTop = 0
   }
 
@@ -70,7 +70,7 @@ function TicketMessages({ ticketId }: { ticketId: number }) {
           </Box>
         )}
       </Box>
-      <MessageForm label="Write a message" onSubmit={send} />
+      <MessageForm label="Write a message" acceptsFiles onSubmit={send} />
     </Box>
   )
 }

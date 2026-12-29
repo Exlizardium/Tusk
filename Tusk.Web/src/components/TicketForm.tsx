@@ -4,7 +4,10 @@ import { Controller, useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { ticketPriorityLabels, ticketPriorityValues, type TicketPriority } from '../api/enums'
 import { showApiError } from '../api/formErrors'
+import type { AttachmentDto } from '../api/types'
 import { useUnsavedChanges } from '../unsavedChanges'
+import { useAttachmentDrafts } from '../useAttachmentDrafts'
+import AttachmentDrafts from './AttachmentDrafts'
 import DiscardDialog from './DiscardDialog'
 import RichTextField from './RichTextField'
 
@@ -16,16 +19,18 @@ export interface TicketFormValues {
 
 type TicketFormProps = {
   defaultValues: TicketFormValues
+  attachments?: AttachmentDto[]
   showPriority?: boolean
   descriptionRows?: number
   submitLabel: string
-  onSubmit: (values: TicketFormValues) => Promise<void>
+  onSubmit: (values: TicketFormValues, attachmentIds: string[]) => Promise<void>
 } & ({ cancelTo: string; onCancel?: never } | { cancelTo?: never; onCancel: () => void })
 
 const maxLength = (value: number) => ({ value, message: `Use at most ${value} characters.` })
 
 function TicketForm({
   defaultValues,
+  attachments,
   showPriority = false,
   descriptionRows = 20,
   submitLabel,
@@ -38,14 +43,16 @@ function TicketForm({
     control,
     handleSubmit,
     setError,
-    formState: { errors, isDirty, isSubmitting },
+    formState: { errors, isDirty: isTextDirty, isSubmitting },
   } = useForm<TicketFormValues>({ defaultValues })
+  const files = useAttachmentDrafts(attachments)
+  const isDirty = isTextDirty || files.isDirty
   const [isCancelling, setIsCancelling] = useState(false)
   useUnsavedChanges(isDirty && !isSubmitting)
 
   const submit = handleSubmit(async (values) => {
     try {
-      await onSubmit({ ...values, title: values.title.trim() })
+      await onSubmit({ ...values, title: values.title.trim() }, files.ids)
     } catch (error) {
       showApiError(error, setError, ['title', 'description', 'priority'])
     }
@@ -76,10 +83,12 @@ function TicketForm({
             minRows={5}
             maxRows={descriptionRows}
             locked={isSubmitting}
+            onFiles={files.add}
             error={errors.description?.message}
           />
         )}
       />
+      <AttachmentDrafts files={files} locked={isSubmitting} />
       {showPriority && (
         <Controller
           name="priority"
@@ -103,7 +112,7 @@ function TicketForm({
         />
       )}
       <Stack direction="row" spacing={2}>
-        <Button type="submit" variant="contained" loading={isSubmitting}>
+        <Button type="submit" variant="contained" loading={isSubmitting} disabled={files.isUploading}>
           {submitLabel}
         </Button>
         {cancelTo !== undefined ? (

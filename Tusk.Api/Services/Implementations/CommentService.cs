@@ -1,6 +1,7 @@
 ﻿using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Tusk.Api.Data;
+using Tusk.Api.Dtos.Attachments;
 using Tusk.Api.Dtos.Comments;
 using Tusk.Api.Models;
 using Tusk.Api.Services.Interfaces;
@@ -24,7 +25,12 @@ namespace Tusk.Api.Services.Implementations
             UserName = (comment.User.FirstName + " " + comment.User.LastName).Trim(),
             Message = comment.Message,
             CreatedAt = comment.CreatedAt,
-            UpdatedAt = comment.UpdatedAt
+            UpdatedAt = comment.UpdatedAt,
+            Attachments = comment.Attachments
+                .OrderBy(a => a.CreatedAt)
+                .ThenBy(a => a.Id)
+                .Select(a => new AttachmentDto { Id = a.Id, FileName = a.FileName, ContentType = a.ContentType, Size = a.Size })
+                .ToList()
         };
 
         private async Task<CommentDto> ProjectCommentAsync(int commentId)
@@ -78,8 +84,12 @@ namespace Tusk.Api.Services.Implementations
             {
                 TicketId = ticketId,
                 UserId = userId,
-                Message = dto.Message,
-                CreatedAt = DateTime.UtcNow
+                Message = dto.Message ?? "",
+                CreatedAt = DateTime.UtcNow,
+                Attachments = await _context.Attachments
+                    .Where(a => dto.AttachmentIds.Contains(a.Id))
+                    .Where(AttachmentService.IsUnsentBy(userId))
+                    .ToListAsync()
             };
 
             _context.Comments.Add(comment);
@@ -93,7 +103,7 @@ namespace Tusk.Api.Services.Implementations
             var comment = await LocateCommentAsync(ticketId, commentId);
             if (comment == null) return null;
 
-            comment.Message = dto.Message;
+            comment.Message = dto.Message ?? "";
             comment.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
 

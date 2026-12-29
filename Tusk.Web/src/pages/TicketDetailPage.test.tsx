@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { currentUserQuery } from '../api/auth'
 import { RoleType, TicketCloseReason, TicketPriority, TicketStatus } from '../api/enums'
 import type { TicketDto } from '../api/types'
+import { attachment, mockUploads } from '../test/attachments'
 import { createTestQueryClient, renderWithQueryClient } from '../test/render'
 import { API, server } from '../test/server'
 import { ticket } from '../test/tickets'
@@ -167,7 +168,27 @@ describe('editing a ticket', () => {
 
     expect(await screen.findByRole('heading', { name: 'Login is slow' })).toBeInTheDocument()
     expect(screen.getByText('No description.')).toBeInTheDocument()
-    expect(bodies).toEqual([{ title: 'Login is slow', description: null, version: 1 }])
+    expect(bodies).toEqual([{ title: 'Login is slow', description: null, version: 1, attachmentIds: [] }])
+  })
+
+  it('adds and removes files, and deletes saved ones only when you save', async () => {
+    const bodies = mockSave(mockTicket({ attachments: [attachment('old'), attachment('kept')] }))
+    const calls = mockUploads(attachment('new'))
+    renderPage()
+
+    expect(await screen.findByRole('link', { name: /old.txt/ })).toBeInTheDocument()
+    await startEditing()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove old.txt' }))
+    const [ticketFiles] = screen.getAllByLabelText('Choose files')
+    await userEvent.upload(ticketFiles, new File(['x'], 'new.txt'))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled())
+    await save()
+
+    await screen.findByRole('button', { name: 'Edit ticket' })
+    expect(bodies).toEqual([
+      { title: 'Login is broken', description: 'It fails.', version: 1, attachmentIds: ['kept', 'new'] },
+    ])
+    expect(calls.deleted).toEqual([])
   })
 
   it('asks before throwing changes away on cancel', async () => {
@@ -215,7 +236,7 @@ describe('editing a ticket', () => {
     expect(screen.getByLabelText('Title')).toHaveValue('My title')
     await save()
     await waitFor(() => expect(bodies).toHaveLength(2))
-    expect(bodies).toEqual(Array(2).fill({ title: 'My title', description: 'It fails.', version: 1 }))
+    expect(bodies).toEqual(Array(2).fill({ title: 'My title', description: 'It fails.', version: 1, attachmentIds: [] }))
     expect(store.ticket.title).toBe('Their title')
   })
 

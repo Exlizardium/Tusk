@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Tusk.Api.Dtos.Comments;
 using Tusk.Api.Dtos.Projects;
 using Tusk.Api.Dtos.Tickets;
+using Tusk.Api.Models;
 using Tusk.Api.Models.Enums;
 using Tusk.Api.Tests.Infrastructure;
 
@@ -153,11 +154,18 @@ namespace Tusk.Api.Tests.Integration
             var project = await _factory.SeedProjectAsync(admin.Id);
             var ticket = await _factory.SeedTicketAsync(project.Id, customer.Id);
             var comments = $"/api/tickets/{ticket.Id}/comments";
+            var comment = await _factory.SeedAsync(new Comment
+            {
+                TicketId = ticket.Id,
+                UserId = customer.Id,
+                Message = "Hi",
+                CreatedAt = DateTime.UtcNow
+            });
 
             foreach (var (message, expected) in new[] { (" ", "Enter a message."), (new string('m', 4001), "Use at most 4000 characters.") })
             {
                 var create = await customer.Client.PostAsJsonAsync(comments, new { message });
-                var edit = await customer.Client.PutAsJsonAsync($"{comments}/1", new { message });
+                var edit = await customer.Client.PutAsJsonAsync($"{comments}/{comment.Id}", new { message });
 
                 Assert.Contains(expected, await create.Content.ReadAsStringAsync());
                 Assert.Contains(expected, await edit.Content.ReadAsStringAsync());

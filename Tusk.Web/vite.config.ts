@@ -12,7 +12,7 @@ export default defineConfig(({ command, mode }) => {
     plugins: [react()],
     test: {
       environment: 'jsdom',
-      setupFiles: ['./src/test/setup.ts'],
+      setupFiles: ['./vitest.files.ts', './src/test/setup.ts'],
       env: {
         VITE_API_URL: 'http://api.test/',
       },

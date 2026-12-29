@@ -6,6 +6,7 @@ import { useDeleteComment, useUpdateComment } from '../api/comments'
 import type { CommentDto } from '../api/types'
 import { formatDateTime } from '../format'
 import { normalizeMarkdown } from '../markdown'
+import AttachmentList from './AttachmentList'
 import ConfirmDialog from './ConfirmDialog'
 import FormattedText from './FormattedText'
 import MessageForm from './MessageForm'
@@ -62,12 +63,14 @@ function MessageBubble({ comment, isMine, canDelete }: MessageBubbleProps) {
           <MessageForm
             label="Edit your message"
             message={normalizeMarkdown(comment.message)}
+            canBeEmpty={comment.attachments.length > 0}
             onSubmit={save}
             onCancel={() => setIsEditing(false)}
           />
         ) : (
-          <FormattedText markdown={comment.message} variant="body2" />
+          comment.message && <FormattedText markdown={comment.message} variant="body2" />
         )}
+        <AttachmentList attachments={comment.attachments} />
       </Box>
       <Box
         sx={{

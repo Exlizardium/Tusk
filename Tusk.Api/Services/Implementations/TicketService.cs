@@ -1,6 +1,7 @@
 ﻿using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Tusk.Api.Data;
+using Tusk.Api.Dtos.Attachments;
 using Tusk.Api.Dtos.Common;
 using Tusk.Api.Dtos.Tickets;
 using Tusk.Api.Models;
@@ -45,7 +46,12 @@ namespace Tusk.Api.Services.Implementations
             AssignedToId = ticket.AssignedToId,
             AssignedToName = ticket.AssignedToId == null ? null : (ticket.AssignedTo!.FirstName + " " + ticket.AssignedTo.LastName).Trim(),
             ProjectId = ticket.ProjectId,
-            ProjectName = ticket.Project.Name
+            ProjectName = ticket.Project.Name,
+            Attachments = ticket.Attachments
+                .OrderBy(a => a.CreatedAt)
+                .ThenBy(a => a.Id)
+                .Select(a => new AttachmentDto { Id = a.Id, FileName = a.FileName, ContentType = a.ContentType, Size = a.Size })
+                .ToList()
         };
 
         private async Task<TicketDto> ProjectTicketAsync(int ticketId)
@@ -72,7 +78,11 @@ namespace Tusk.Api.Services.Implementations
                 Status = TicketStatus.Open,
                 CreatedAt = DateTime.UtcNow,
                 CustomerId = customerId,
-                ProjectId = projectId
+                ProjectId = projectId,
+                Attachments = await _context.Attachments
+                    .Where(a => dto.AttachmentIds.Contains(a.Id))
+                    .Where(AttachmentService.IsUnsentBy(customerId))
+                    .ToListAsync()
             };
 
             _context.Tickets.Add(ticket);
@@ -174,7 +184,7 @@ namespace Tusk.Api.Services.Implementations
                 .FirstOrDefaultAsync();
         }
 
-        public async Task<TicketDto?> UpdateTicketContentAsync(int projectId, int ticketId, UpdateTicketContentDto dto)
+        public async Task<TicketDto?> UpdateTicketContentAsync(int projectId, int ticketId, string userId, UpdateTicketContentDto dto)
         {
             var ticket = await LocateTicketAsync(projectId, ticketId);
             if (ticket == null) return null;
@@ -182,10 +192,25 @@ namespace Tusk.Api.Services.Implementations
             _context.ExpectVersion(ticket, dto.Version!.Value);
             ticket.Title = dto.Title;
             ticket.Description = dto.Description;
+            if (dto.AttachmentIds != null) await SetAttachmentsAsync(ticket, dto.AttachmentIds, userId);
             ticket.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
 
             return await ProjectTicketAsync(ticket.Id);
+        }
+
+        private async Task SetAttachmentsAsync(Ticket ticket, List<Guid> attachmentIds, string userId)
+        {
+            var removed = await _context.Attachments
+                .Where(a => a.TicketId == ticket.Id && !attachmentIds.Contains(a.Id))
+                .ToListAsync();
+            var added = await _context.Attachments
+                .Where(a => attachmentIds.Contains(a.Id))
+                .Where(AttachmentService.IsUnsentBy(userId))
+                .ToListAsync();
+
+            _context.Attachments.RemoveRange(removed);
+            added.ForEach(ticket.Attachments.Add);
         }
 
         public async Task<TicketDto?> UpdateTicketStatusAsync(int projectId, int ticketId, UpdateTicketStatusDto dto)

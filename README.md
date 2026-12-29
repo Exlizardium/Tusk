@@ -15,7 +15,7 @@ docker compose up -d --build
 
 The API is now running at `http://localhost:8080`. Database migrations are applied automatically on startup.
 
-To stop it: `docker compose down` (add `-v` to also delete the database).
+To stop it: `docker compose down` (add `-v` to also delete the database and all uploaded files).
 
 ## Running locally with .NET
 
@@ -95,10 +95,13 @@ Outside local development the cookie is marked `Secure`, so it needs HTTPS. Set 
 | Staff queue | `GET /api/tickets` (all projects, oldest first; `?unassigned=true` for tickets nobody has taken, `?excludeClosed=true` to leave out closed ones) |
 | Sorting, all ticket lists | `?sortBy=priority&descending=true`; columns: `title`, `status`, `priority`, `project`, `customer`, `assignedTo`, `created` |
 | Comments | `/api/tickets/{ticketId}/comments` |
+| Attachments | `POST /api/attachments` (form field `file`), `GET /api/attachments/{id}`, `DELETE /api/attachments/{id}` (only before it's used) |
 | Admin | `GET /api/admin/users-with-roles`, `PUT /api/admin/users/{userId}/role` |
 | Health | `GET /health` (no token needed) |
 
 Tickets and projects carry a `version` number that goes up on every change. When editing a ticket's content or a project, send back the `version` you last read. If someone changed it in the meantime, you get `409 Conflict` with the current data, so nothing is silently overwritten.
+
+To attach files, upload each one first, then list the returned ids as `attachmentIds` when creating a comment or a ticket, or editing a ticket. Limits: 10 MB per file, 5 files per comment or ticket; images, PDF, text, Office and zip files. Uploads that are never used are deleted after a day. With Docker, files are kept in the `attachments-data` volume; with `dotnet run`, in `Tusk.Api/App_Data/attachments` (change it with `Attachments:Path`).
 
 See Swagger UI for the full list, request bodies and responses.
 

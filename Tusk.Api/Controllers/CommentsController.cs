@@ -12,10 +12,12 @@ namespace Tusk.Api.Controllers
     public class CommentsController : ControllerBase
     {
         private readonly ICommentService _commentService;
+        private readonly IAttachmentService _attachmentService;
 
-        public CommentsController(ICommentService commentService)
+        public CommentsController(ICommentService commentService, IAttachmentService attachmentService)
         {
             _commentService = commentService;
+            _attachmentService = attachmentService;
         }
 
         private string GetUserId()
@@ -68,6 +70,11 @@ namespace Tusk.Api.Controllers
             if (ticketCustomerId != userId && !IsAgentOrAdmin())
             {
                 return Forbid();
+            }
+
+            if (!await _attachmentService.AreAvailableAsync(dto.AttachmentIds, userId))
+            {
+                return BadRequest(AttachmentsController.UnavailableMessage);
             }
 
             var createdComment = await _commentService.CreateCommentAsync(dto, userId, ticketId);
@@ -126,6 +133,12 @@ namespace Tusk.Api.Controllers
                 return Forbid();
             }
 
+            if (string.IsNullOrWhiteSpace(dto.Message) && existing.Attachments.Count == 0)
+            {
+                ModelState.AddModelError(nameof(dto.Message), "Enter a message.");
+                return ValidationProblem();
+            }
+
             var updatedComment = await _commentService.UpdateCommentAsync(ticketId, id, dto);
             if (updatedComment == null)
             {
@@ -158,6 +171,7 @@ namespace Tusk.Api.Controllers
                 return NotFound("This message no longer exists.");
             }
 
+            _attachmentService.DeleteFiles(existing.Attachments);
             return NoContent();
         }
     }

@@ -23,6 +23,7 @@ export function ticket(id: number, overrides: Partial<TicketDto> = {}): TicketDt
     assignedToName: null,
     projectId: 7,
     projectName: 'Website',
+    attachments: [],
     ...overrides,
   }
 }

@@ -13,6 +13,7 @@ namespace Tusk.Api.Data
         public DbSet<Ticket> Tickets { get; set; } = null!;
         public DbSet<Comment> Comments { get; set; } = null!;
         public DbSet<Project> Projects { get; set; } = null!;
+        public DbSet<Attachment> Attachments { get; set; } = null!;
 
         public override int SaveChanges(bool acceptAllChangesOnSuccess)
         {
@@ -120,6 +121,35 @@ namespace Tusk.Api.Data
                     .WithMany()
                     .HasForeignKey(c => c.UserId)
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            builder.Entity<Attachment>(entity =>
+            {
+                entity.Property(a => a.Id)
+                    .ValueGeneratedNever();
+
+                entity.Property(a => a.FileName)
+                    .HasMaxLength(255)
+                    .IsRequired();
+
+                entity.Property(a => a.ContentType)
+                    .HasMaxLength(100)
+                    .IsRequired();
+
+                entity.HasOne(a => a.UploadedBy)
+                    .WithMany()
+                    .HasForeignKey(a => a.UploadedById)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(a => a.Ticket)
+                    .WithMany(t => t.Attachments)
+                    .HasForeignKey(a => a.TicketId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(a => a.Comment)
+                    .WithMany(c => c.Attachments)
+                    .HasForeignKey(a => a.CommentId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
         }
     }

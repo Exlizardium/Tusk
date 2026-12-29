@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { showApiError } from '../api/formErrors'
 import { useUnsavedChanges } from '../unsavedChanges'
+import { useAttachmentDrafts } from '../useAttachmentDrafts'
+import AttachmentDrafts from './AttachmentDrafts'
 import DiscardDialog from './DiscardDialog'
 import RichTextField from './RichTextField'
 
@@ -12,27 +14,40 @@ const MAX_LENGTH = 4000
 interface MessageFormProps {
   label: string
   message?: string
-  onSubmit: (message: string) => Promise<void>
+  acceptsFiles?: boolean
+  canBeEmpty?: boolean
+  onSubmit: (message: string, attachmentIds: string[]) => Promise<void>
   onCancel?: () => void
 }
 
-function MessageForm({ label, message = '', onSubmit, onCancel }: MessageFormProps) {
+function MessageForm({
+  label,
+  message = '',
+  acceptsFiles = false,
+  canBeEmpty = false,
+  onSubmit,
+  onCancel,
+}: MessageFormProps) {
   const {
     control,
     handleSubmit,
     reset,
     setError,
-    formState: { errors, isDirty, isSubmitting },
+    formState: { errors, isDirty: isTextDirty, isSubmitting },
   } = useForm({ defaultValues: { message } })
+  const files = useAttachmentDrafts()
+  const isDirty = isTextDirty || files.isDirty
+  const canSubmit = (text: string) =>
+    !files.isUploading && (canBeEmpty || files.ids.length > 0 || text.trim() !== '')
   const [isCancelling, setIsCancelling] = useState(false)
   useUnsavedChanges(isDirty && !isSubmitting)
 
   const submit = handleSubmit(async (values) => {
-    const text = values.message.trim()
-    if (text === '') return
+    if (!canSubmit(values.message)) return
     try {
-      await onSubmit(text)
+      await onSubmit(values.message.trim(), files.ids)
       reset()
+      files.clear()
     } catch (error) {
       showApiError(error, setError, ['message'])
     }
@@ -45,6 +60,7 @@ function MessageForm({ label, message = '', onSubmit, onCancel }: MessageFormPro
           {errors.root.message}
         </Alert>
       )}
+      <AttachmentDrafts files={files} locked={isSubmitting} />
       <Controller
         name="message"
         control={control}
@@ -61,6 +77,7 @@ function MessageForm({ label, message = '', onSubmit, onCancel }: MessageFormPro
               placeholder={onCancel ? undefined : label}
               locked={isSubmitting}
               onEnter={() => void submit()}
+              onFiles={acceptsFiles ? files.add : undefined}
               error={errors.message?.message}
             />
             {onCancel ? (
@@ -73,7 +90,7 @@ function MessageForm({ label, message = '', onSubmit, onCancel }: MessageFormPro
                   size="small"
                   variant="contained"
                   loading={isSubmitting}
-                  disabled={field.value.trim() === ''}
+                  disabled={!canSubmit(field.value)}
                 >
                   Save
                 </Button>
@@ -84,7 +101,7 @@ function MessageForm({ label, message = '', onSubmit, onCancel }: MessageFormPro
                 color="primary"
                 aria-label="Send"
                 loading={isSubmitting}
-                disabled={field.value.trim() === ''}
+                disabled={!canSubmit(field.value)}
               >
                 <SendIcon />
               </IconButton>

@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { createMemoryRouter } from 'react-router'
@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { currentUserQuery } from '../api/auth'
 import { RoleType } from '../api/enums'
 import type { CommentDto } from '../api/types'
+import { attachment, mockUploads } from '../test/attachments'
 import { moveCaretToEnd, pressEnter, selectAll, typeText } from '../test/editor'
 import { createTestQueryClient, renderWithQueryClient } from '../test/render'
 import { API, server } from '../test/server'
@@ -23,6 +24,7 @@ const comment = (id: number, overrides: Partial<CommentDto> = {}): CommentDto =>
   message: `Message ${id}`,
   createdAt: '2026-03-15T12:00:00Z',
   updatedAt: null,
+  attachments: [],
   ...overrides,
 })
 
@@ -131,7 +133,7 @@ describe('writing messages', () => {
     else await userEvent.click(screen.getByRole('button', { name: 'Send' }))
 
     await waitFor(async () => expect(await box()).toHaveTextContent(/^$/))
-    expect(store.sent).toEqual([{ message: 'Line one\n\nLine two' }])
+    expect(store.sent).toEqual([{ message: 'Line one\n\nLine two', attachmentIds: [] }])
     expect((await screen.findByText(/Line one/)).closest('li')).toHaveAttribute('data-mine', 'true')
   })
 
@@ -206,7 +208,7 @@ describe('formatting messages', () => {
     expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
     await userEvent.click(screen.getByRole('button', { name: 'Send' }))
 
-    await waitFor(() => expect(store.sent).toEqual([{ message }]))
+    await waitFor(() => expect(store.sent).toEqual([{ message, attachmentIds: [] }]))
   })
 
   it('starts a new list item with Shift+Enter, and leaves the list from an empty one', async () => {
@@ -221,7 +223,7 @@ describe('formatting messages', () => {
     typeText(await box(), 'end')
     pressEnter(await box())
 
-    await waitFor(() => expect(store.sent).toEqual([{ message: '- one\n- two\n\nend' }]))
+    await waitFor(() => expect(store.sent).toEqual([{ message: '- one\n- two\n\nend', attachmentIds: [] }]))
   })
 
   it('adds a link to the selected text, and refuses unsafe addresses', async () => {
@@ -240,7 +242,125 @@ describe('formatting messages', () => {
     expect(store.sent).toEqual([])
     await userEvent.click(screen.getByRole('button', { name: 'Send' }))
 
-    await waitFor(() => expect(store.sent).toEqual([{ message: '[docs](https://example.com/a)' }]))
+    await waitFor(() => expect(store.sent).toEqual([{ message: '[docs](https://example.com/a)', attachmentIds: [] }]))
+  })
+})
+
+describe('files', () => {
+  const file = (name: string, size = 5) => new File(['x'.repeat(size)], name)
+  const choose = async (...files: File[]) => {
+    await box()
+    await userEvent.upload(screen.getByLabelText('Choose files'), files)
+  }
+  const send = () => screen.getByRole('button', { name: 'Send' })
+
+  it('shows images as previews and other files as links', async () => {
+    mockMessages(
+      comment(1, { message: '', attachments: [attachment('a', 'photo.png', 'image/png'), attachment('b', 'report.pdf')] }),
+    )
+    renderPage()
+
+    expect(await screen.findByRole('img', { name: 'photo.png' })).toHaveAttribute('src', `${API}/api/attachments/a`)
+    expect(screen.getByRole('link', { name: 'photo.png' })).toHaveAttribute('href', `${API}/api/attachments/a`)
+    expect(screen.getByRole('link', { name: /report.pdf.*2 kB/ })).toHaveAttribute('href', `${API}/api/attachments/b`)
+  })
+
+  it('uploads right away, waits for it, and sends files without any text', async () => {
+    const store = mockMessages()
+    const calls = mockUploads(attachment('a'), attachment('b'))
+    renderPage()
+
+    await choose(file('a.txt'), file('b.txt'))
+    expect(send()).toBeDisabled()
+    await waitFor(() => expect(send()).toBeEnabled())
+    pressEnter(await box())
+
+    await waitFor(() => expect(store.sent).toEqual([{ message: '', attachmentIds: ['a', 'b'] }]))
+    expect(calls.fileNames).toEqual(['a.txt', 'b.txt'])
+    await waitFor(() => expect(screen.queryByRole('list', { name: 'Files to add' })).not.toBeInTheDocument())
+    expect(send()).toBeDisabled()
+  })
+
+  it('removes a file again, also from the server', async () => {
+    mockMessages()
+    const calls = mockUploads(attachment('a'))
+    renderPage()
+
+    await choose(file('a.txt'))
+    await waitFor(() => expect(send()).toBeEnabled())
+    await userEvent.click(screen.getByRole('button', { name: 'Remove a.txt' }))
+
+    expect(send()).toBeDisabled()
+    await waitFor(() => expect(calls.deleted).toEqual(['a']))
+  })
+
+  it("explains what couldn't be added, and keeps the rest", async () => {
+    const store = mockMessages()
+    const calls = mockUploads(attachment('a'), "That file is empty.")
+    renderPage()
+
+    await choose(file('a.txt'), file('broken.txt'), file('huge.zip', 10 * 1024 * 1024 + 1))
+
+    expect(await screen.findByText("broken.txt: That file is empty.")).toBeInTheDocument()
+    expect(screen.getByText(/huge.zip: That file is too big/)).toBeInTheDocument()
+    expect(calls.uploads).toBe(2)
+    await userEvent.click(send())
+    await waitFor(() => expect(store.sent).toEqual([{ message: '', attachmentIds: ['a'] }]))
+  })
+
+  it('takes at most five files', async () => {
+    mockMessages()
+    const calls = mockUploads(...['a', 'b', 'c', 'd', 'e'].map((id) => attachment(id)))
+    renderPage()
+
+    await choose(...['a', 'b', 'c', 'd', 'e', 'f'].map((name) => file(`${name}.txt`)))
+
+    expect(await screen.findByText('Add at most 5 files.')).toBeInTheDocument()
+    expect(calls.uploads).toBe(5)
+  })
+
+  it.each(['paste', 'drop'] as const)('adds files with %s', async (way) => {
+    mockMessages()
+    mockUploads(attachment('a', 'image.png', 'image/png'))
+    renderPage()
+
+    const data = { files: [file('image.png')], types: ['Files'], getData: () => '' }
+    if (way === 'paste') fireEvent.paste(await box(), { clipboardData: data })
+    else fireEvent.drop(await box(), { dataTransfer: data })
+
+    expect(await screen.findByRole('button', { name: 'Remove image.png' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /^Remove/ })).toHaveLength(1)
+    await waitFor(() => expect(send()).toBeEnabled())
+  })
+
+  it('pastes as text when the clipboard also holds a picture of it', async () => {
+    mockMessages()
+    renderPage()
+
+    const data = { files: [file('image.png')], types: ['text/plain', 'Files'], getData: () => '' }
+    fireEvent.paste(await box(), { clipboardData: data })
+
+    expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument()
+  })
+
+  it("can't add files while editing a message", async () => {
+    mockMessages(mine(1, { attachments: [attachment('a')] }))
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit message' }))
+
+    expect(screen.getAllByRole('button', { name: 'Add files' })).toHaveLength(1)
+  })
+
+  it('asks before leaving with unsent files', async () => {
+    mockMessages()
+    mockUploads(attachment('a'))
+    const { router } = renderPage()
+    await choose(file('a.txt'))
+
+    await act(() => router.navigate(-1))
+
+    expect(await screen.findByRole('dialog', { name: 'Discard your changes?' })).toBeInTheDocument()
   })
 })
 

@@ -40,8 +40,13 @@ function CreateTicketPage() {
           showPriority
           submitLabel="Create ticket"
           cancelTo={listPath}
-          onSubmit={async ({ title, description, priority }) => {
-            const created = await createTicket.mutateAsync({ title, description: description || null, priority })
+          onSubmit={async ({ title, description, priority }, attachmentIds) => {
+            const created = await createTicket.mutateAsync({
+              title,
+              description: description || null,
+              priority,
+              attachmentIds,
+            })
             await navigate(`${listPath}/${created.id}`, { replace: true })
           }}
         />

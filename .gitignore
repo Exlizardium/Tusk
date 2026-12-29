@@ -483,3 +483,6 @@ $RECYCLE.BIN/
 
 # Local AI assistant notes (not shared via git)
 CLAUDE.md
+
+# Uploaded attachments
+Tusk.Api/App_Data/

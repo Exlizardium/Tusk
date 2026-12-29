@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using Tusk.Api.Dtos.Attachments;
 
 namespace Tusk.Api.Dtos.Tickets
 {
@@ -13,5 +14,8 @@ namespace Tusk.Api.Dtos.Tickets
 
         [Required]
         public int? Version { get; set; }
+
+        [MaxLength(AttachmentDto.MaxPerItem, ErrorMessage = AttachmentDto.TooManyMessage)]
+        public List<Guid>? AttachmentIds { get; set; }
     }
 }

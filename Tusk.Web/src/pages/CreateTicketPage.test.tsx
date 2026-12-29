@@ -1,4 +1,4 @@
-import { act, screen, waitForElementToBeRemoved } from '@testing-library/react'
+import { act, screen, waitFor, waitForElementToBeRemoved } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { createMemoryRouter } from 'react-router'
@@ -6,6 +6,7 @@ import { RouterProvider } from 'react-router/dom'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { TicketPriority } from '../api/enums'
 import { projectTicketsQuery } from '../api/tickets'
+import { attachment, mockUploads } from '../test/attachments'
 import { pressEnter, typeText } from '../test/editor'
 import { renderWithQueryClient } from '../test/render'
 import { API, server } from '../test/server'
@@ -62,7 +63,7 @@ describe('CreateTicketPage', () => {
     expect(await screen.findByText('Ticket page')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/projects/7/tickets/12')
     expect(bodies).toEqual([
-      { title: 'Login is broken', description: 'Line one\n\nLine two', priority: TicketPriority.High },
+      { title: 'Login is broken', description: 'Line one\n\nLine two', priority: TicketPriority.High, attachmentIds: [] },
     ])
     expect(client.getQueryState(list.queryKey)?.isInvalidated).toBe(true)
   })
@@ -77,7 +78,21 @@ describe('CreateTicketPage', () => {
     await submit()
 
     await screen.findByText('Ticket page')
-    expect(bodies).toEqual([{ title: 'Short', description: null, priority: TicketPriority.Medium }])
+    expect(bodies).toEqual([{ title: 'Short', description: null, priority: TicketPriority.Medium, attachmentIds: [] }])
+  })
+
+  it('sends the uploaded files with the ticket', async () => {
+    const bodies = mockCreate()
+    mockUploads(attachment('a'))
+    renderPage()
+
+    await userEvent.type(await screen.findByLabelText('Title'), 'With file')
+    await userEvent.upload(screen.getByLabelText('Choose files'), new File(['x'], 'a.txt'))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Create ticket' })).toBeEnabled())
+    await submit()
+
+    await screen.findByText('Ticket page')
+    expect(bodies).toMatchObject([{ title: 'With file', attachmentIds: ['a'] }])
   })
 
   it.each(['', '   '])('asks for a title when it is %j, without calling the API', async (title) => {

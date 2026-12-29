@@ -16,11 +16,14 @@ namespace Tusk.Api.Controllers
     {
         private readonly ITicketService _ticketService;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly IAttachmentService _attachmentService;
 
-        public TicketsController(ITicketService ticketService, UserManager<ApplicationUser> userManager)
+        public TicketsController(
+            ITicketService ticketService, UserManager<ApplicationUser> userManager, IAttachmentService attachmentService)
         {
             _ticketService = ticketService;
             _userManager = userManager;
+            _attachmentService = attachmentService;
         }
 
         private string? GetUserId()
@@ -74,6 +77,9 @@ namespace Tusk.Api.Controllers
             if (userId == null)
                 return Unauthorized();
 
+            if (!await _attachmentService.AreAvailableAsync(dto.AttachmentIds, userId))
+                return BadRequest(AttachmentsController.UnavailableMessage);
+
             var createdTicket = await _ticketService.CreateTicketAsync(projectId, dto, userId);
 
             return CreatedAtAction(nameof(GetById), new { projectId, id = createdTicket.Id }, createdTicket);
@@ -96,9 +102,14 @@ namespace Tusk.Api.Controllers
             if (existing.Version != dto.Version)
                 return Conflict(existing);
 
-            var updatedTicket = await _ticketService.UpdateTicketContentAsync(projectId, id, dto);
+            if (!await _attachmentService.AreAvailableAsync(dto.AttachmentIds ?? [], userId, id))
+                return BadRequest(AttachmentsController.UnavailableMessage);
+
+            var updatedTicket = await _ticketService.UpdateTicketContentAsync(projectId, id, userId, dto);
             if (updatedTicket == null)
                 return NotFound();
+
+            _attachmentService.DeleteFiles(existing.Attachments.ExceptBy(updatedTicket.Attachments.Select(a => a.Id), a => a.Id));
             return Ok(updatedTicket);
         }
 

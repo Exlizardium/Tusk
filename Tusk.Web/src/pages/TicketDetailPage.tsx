@@ -8,6 +8,7 @@ import { hasRole, useCurrentUser } from '../api/auth'
 import { RoleType } from '../api/enums'
 import { ticketQuery, useUpdateTicketContent } from '../api/tickets'
 import type { TicketDto } from '../api/types'
+import AttachmentList from '../components/AttachmentList'
 import ErrorAlert from '../components/ErrorAlert'
 import FormattedText from '../components/FormattedText'
 import Loading from '../components/Loading'
@@ -53,7 +54,7 @@ function Ticket({ projectId, ticketId }: { projectId: string; ticketId: string }
     )
   }
 
-  const { id, title, description, customerId } = ticket.data
+  const { id, title, description, customerId, attachments } = ticket.data
   const canEdit = user?.id === customerId || hasRole(user, RoleType.Agent)
 
   return (
@@ -73,9 +74,10 @@ function Ticket({ projectId, ticketId }: { projectId: string; ticketId: string }
                 </IconButton>
               )}
             </Box>
-            {description ? (
+            {description || attachments.length > 0 ? (
               <Box sx={{ maxHeight: { md: '25vh' }, overflowY: { md: 'auto' } }}>
-                <FormattedText markdown={description} />
+                {description && <FormattedText markdown={description} />}
+                <AttachmentList attachments={attachments} />
               </Box>
             ) : (
               <Typography color="textSecondary">No description.</Typography>
@@ -94,10 +96,11 @@ function EditTicket({ ticket, onDone }: { ticket: TicketDto; onDone: () => void 
   const description = normalizeMarkdown(ticket.description ?? '')
   const updateContent = useUpdateTicketContent(String(ticket.projectId), String(ticket.id))
 
-  const save = async (title: string, description: string | null) => {
-    if (title === ticket.title && description === ticket.description) return
+  const save = async (title: string, description: string | null, attachmentIds: string[]) => {
+    const hasSameFiles = attachmentIds.join() === ticket.attachments.map(({ id }) => id).join()
+    if (title === ticket.title && description === ticket.description && hasSameFiles) return
     try {
-      await updateContent.mutateAsync({ title, description, version: ticket.version })
+      await updateContent.mutateAsync({ title, description, version: ticket.version, attachmentIds })
     } catch (error) {
       if (!hasStatus(error, 409)) throw error
       void queryClient.invalidateQueries({ queryKey })
@@ -112,11 +115,13 @@ function EditTicket({ ticket, onDone }: { ticket: TicketDto; onDone: () => void 
       </Typography>
       <TicketForm
         defaultValues={{ title: ticket.title, description, priority: ticket.priority }}
+        attachments={ticket.attachments}
         descriptionRows={8}
         submitLabel="Save"
         onCancel={onDone}
-        onSubmit={async (values) => {
-          await save(values.title, values.description === description ? ticket.description : values.description || null)
+        onSubmit={async (values, attachmentIds) => {
+          const newDescription = values.description === description ? ticket.description : values.description || null
+          await save(values.title, newDescription, attachmentIds)
           onDone()
         }}
       />

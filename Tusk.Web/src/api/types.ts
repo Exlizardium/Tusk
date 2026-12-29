@@ -86,18 +86,21 @@ export interface TicketDto {
   assignedToName: string | null
   projectId: number
   projectName: string
+  attachments: AttachmentDto[]
 }
 
 export interface CreateTicketDto {
   title: string
   description?: string | null
   priority: TicketPriority
+  attachmentIds?: string[]
 }
 
 export interface UpdateTicketContentDto {
   title: string
   description?: string | null
   version: number
+  attachmentIds?: string[] | null
 }
 
 export interface UpdateTicketStatusDto {
@@ -126,6 +129,13 @@ export interface TicketQueryParams extends PageQueryParams {
   descending?: boolean
 }
 
+export interface AttachmentDto {
+  id: string
+  fileName: string
+  contentType: string
+  size: number
+}
+
 export interface CommentDto {
   id: number
   ticketId: number
@@ -134,10 +144,12 @@ export interface CommentDto {
   message: string
   createdAt: IsoDateString
   updatedAt: IsoDateString | null
+  attachments: AttachmentDto[]
 }
 
 export interface CreateCommentDto {
   message: string
+  attachmentIds?: string[]
 }
 
 export interface UpdateCommentDto {

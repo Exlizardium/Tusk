@@ -15,18 +15,20 @@ const fallbackMessages: Record<number, string> = {
   401: 'Your session has expired. Please log in again.',
   403: "You don't have permission to do that.",
   404: 'Not found.',
+  413: 'That file is too big. Use files up to 10 MB.',
   409: 'This was changed by someone else. Reload it and try again.',
   423: 'Your account is locked. Try again later.',
 }
 
 async function request<T>(method: Method, path: ApiPath, body: unknown, options: RequestOptions = {}): Promise<T> {
+  const isJson = body !== undefined && !(body instanceof FormData)
   let response: Response
   try {
     response = await fetch(`${API_URL}${path}`, {
       method,
       credentials: 'include',
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers: isJson ? { 'Content-Type': 'application/json' } : undefined,
+      body: isJson ? JSON.stringify(body) : (body as FormData | undefined),
       signal: options.signal,
     })
   } catch (cause) {

@@ -42,6 +42,9 @@ services:
       Admin__Email: ${ADMIN_EMAIL:-}
       Admin__Password: ${ADMIN_PASSWORD:-}
       Cors__AllowedOrigins__0: http://localhost:5173
+      Attachments__Path: /data/attachments
+    volumes:
+      - attachments-data:/data/attachments
     ports:
       - "8080:8080"
     healthcheck:
@@ -51,4 +54,5 @@ services:
       retries: 10
 
 volumes:
+  attachments-data:
   postgres-data:

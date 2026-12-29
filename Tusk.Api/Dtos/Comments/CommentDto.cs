@@ -1,4 +1,4 @@
-﻿using Tusk.Api.Models;
+﻿using Tusk.Api.Dtos.Attachments;
 
 namespace Tusk.Api.Dtos.Comments
 {
@@ -13,5 +13,7 @@ namespace Tusk.Api.Dtos.Comments
         public string Message { get; set; } = null!;
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
+
+        public List<AttachmentDto> Attachments { get; set; } = [];
     }
 }

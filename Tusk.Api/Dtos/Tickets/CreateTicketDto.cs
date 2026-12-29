@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using Tusk.Api.Dtos.Attachments;
 using Tusk.Api.Models.Enums;
 
 namespace Tusk.Api.Dtos.Tickets
@@ -15,5 +16,8 @@ namespace Tusk.Api.Dtos.Tickets
         [Required(ErrorMessage = "Choose a priority.")]
         [EnumDataType(typeof(TicketPriority), ErrorMessage = "Choose a priority.")]
         public TicketPriority? Priority { get; set; }
+
+        [MaxLength(AttachmentDto.MaxPerItem, ErrorMessage = AttachmentDto.TooManyMessage)]
+        public List<Guid> AttachmentIds { get; set; } = [];
     }
 }

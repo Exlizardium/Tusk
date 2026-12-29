@@ -1,3 +1,4 @@
+import AttachIcon from '@mui/icons-material/AttachFile'
 import CodeIcon from '@mui/icons-material/Code'
 import CodeBlockIcon from '@mui/icons-material/DataObject'
 import BoldIcon from '@mui/icons-material/FormatBold'
@@ -8,7 +9,8 @@ import StrikeIcon from '@mui/icons-material/FormatStrikethrough'
 import LinkIcon from '@mui/icons-material/Link'
 import { Box, IconButton, type SvgIcon } from '@mui/material'
 import { useEditorState, type Editor } from '@tiptap/react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { ACCEPTED_FILES } from '../api/attachments'
 import LinkDialog from './LinkDialog'
 
 interface Tool {
@@ -59,7 +61,13 @@ const tools: Tool[] = [
   },
 ]
 
-function FormattingToolbar({ editor }: { editor: Editor }) {
+interface FormattingToolbarProps {
+  editor: Editor
+  onFiles?: (files: File[]) => void
+}
+
+function FormattingToolbar({ editor, onFiles }: FormattingToolbarProps) {
+  const fileInput = useRef<HTMLInputElement>(null)
   const [isLinking, setIsLinking] = useState(false)
   const active = useEditorState({
     editor,
@@ -94,6 +102,31 @@ function FormattingToolbar({ editor }: { editor: Editor }) {
     >
       {tools.map((tool) => button(tool, () => tool.run(editor)))}
       {button({ label: 'Link', Icon: LinkIcon, type: 'link' }, () => setIsLinking(true))}
+      {onFiles && (
+        <>
+          <IconButton
+            size="small"
+            aria-label="Add files"
+            title="Add files (or drag them in, or paste a screenshot)"
+            onClick={() => fileInput.current?.click()}
+            sx={{ borderRadius: 1, p: 0.5 }}
+          >
+            <AttachIcon sx={{ fontSize: 18 }} />
+          </IconButton>
+          <input
+            ref={fileInput}
+            type="file"
+            multiple
+            hidden
+            accept={ACCEPTED_FILES}
+            aria-label="Choose files"
+            onChange={(event) => {
+              onFiles([...(event.target.files ?? [])])
+              event.target.value = ''
+            }}
+          />
+        </>
+      )}
       {isLinking && <LinkDialog editor={editor} onClose={closeLink} />}
     </Box>
   )
