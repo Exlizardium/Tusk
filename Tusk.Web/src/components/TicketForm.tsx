@@ -4,12 +4,15 @@ import { Controller, useForm } from 'react-hook-form'
 import { Link } from 'react-router'
 import { ticketPriorityLabels, ticketPriorityValues, type TicketPriority } from '../api/enums'
 import { showApiError } from '../api/formErrors'
-import type { AttachmentDto } from '../api/types'
+import type { AttachmentDto, TicketDto } from '../api/types'
+import { normalizeMarkdown } from '../markdown'
+import type { ConflictField } from '../mergeTicketEdit'
 import { useUnsavedChanges } from '../unsavedChanges'
 import { useAttachmentDrafts } from '../useAttachmentDrafts'
 import AttachmentDrafts from './AttachmentDrafts'
 import DiscardDialog from './DiscardDialog'
 import RichTextField from './RichTextField'
+import TicketConflict from './TicketConflict'
 
 export interface TicketFormValues {
   title: string
@@ -23,6 +26,7 @@ type TicketFormProps = {
   showPriority?: boolean
   descriptionRows?: number
   submitLabel: string
+  conflict?: { latest: TicketDto; fields: ConflictField[] }
   onSubmit: (values: TicketFormValues, attachmentIds: string[]) => Promise<void>
 } & ({ cancelTo: string; onCancel?: never } | { cancelTo?: never; onCancel: () => void })
 
@@ -34,6 +38,7 @@ function TicketForm({
   showPriority = false,
   descriptionRows = 20,
   submitLabel,
+  conflict,
   cancelTo,
   onCancel,
   onSubmit,
@@ -43,6 +48,7 @@ function TicketForm({
     control,
     handleSubmit,
     setError,
+    setValue,
     formState: { errors, isDirty: isTextDirty, isSubmitting },
   } = useForm<TicketFormValues>({ defaultValues })
   const files = useAttachmentDrafts(attachments)
@@ -57,6 +63,16 @@ function TicketForm({
       showApiError(error, setError, ['title', 'description', 'priority'])
     }
   })
+
+  const submitTheirs = () => {
+    if (!conflict) return
+    const { latest, fields } = conflict
+    if (fields.includes('title')) setValue('title', latest.title, { shouldDirty: true })
+    if (fields.includes('description')) {
+      setValue('description', normalizeMarkdown(latest.description ?? ''), { shouldDirty: true })
+    }
+    void submit()
+  }
 
   return (
     <Stack component="form" noValidate onSubmit={submit} spacing={2}>
@@ -111,10 +127,16 @@ function TicketForm({
           )}
         />
       )}
+      {conflict && <TicketConflict {...conflict} />}
       <Stack direction="row" spacing={2}>
         <Button type="submit" variant="contained" loading={isSubmitting} disabled={files.isUploading}>
           {submitLabel}
         </Button>
+        {conflict && (
+          <Button variant="outlined" onClick={submitTheirs} disabled={isSubmitting || files.isUploading}>
+            Use theirs
+          </Button>
+        )}
         {cancelTo !== undefined ? (
           <Button component={Link} to={cancelTo}>
             Cancel

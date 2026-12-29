@@ -9,6 +9,7 @@ import { RoleType, TicketCloseReason, TicketPriority, TicketStatus } from '../ap
 import { projectTicketsQuery } from '../api/tickets'
 import type { TicketDto } from '../api/types'
 import { attachment, mockUploads } from '../test/attachments'
+import { typeText } from '../test/editor'
 import { createTestQueryClient, renderWithQueryClient } from '../test/render'
 import { API, server } from '../test/server'
 import { mockAssignableUsers, ticket } from '../test/tickets'
@@ -236,37 +237,120 @@ describe('editing a ticket', () => {
     expect(await screen.findByRole('button', { name: 'Edit ticket' })).toBeInTheDocument()
     expect(bodies).toEqual([])
   })
+})
 
-  it("never saves over someone else's change, even after a background refresh", async () => {
-    const store = mockTicket()
+describe('edit conflicts', () => {
+  const theirs = (label: string) => screen.queryByRole('group', { name: label })
+  const press = (name: string) => userEvent.click(screen.getByRole('button', { name }))
+
+  async function editTitleWhile(changes: Partial<TicketDto>, before: Partial<TicketDto> = {}) {
+    const store = mockTicket(before)
     const bodies = mockSave(store)
     const { client } = renderPage()
-
     await startEditing()
     await retype('Title', 'My title')
-    store.ticket = { ...store.ticket, title: 'Their title', version: 2 }
+    store.ticket = { ...store.ticket, version: 2, ...changes }
+    return { store, bodies, client }
+  }
+
+  it("never saves over someone else's change without asking, even after a background refresh", async () => {
+    const { store, bodies, client } = await editTitleWhile({ title: 'Their title' })
     await client.invalidateQueries({ queryKey: ['tickets'] })
     await save()
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Someone else changed this ticket')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Someone else changed this too')
+    expect(theirs('Their title')).toHaveTextContent('Their title')
+    expect(theirs('Their description')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Title')).toHaveValue('My title')
-    await save()
-    await waitFor(() => expect(bodies).toHaveLength(2))
-    expect(bodies).toEqual(Array(2).fill({ title: 'My title', description: 'It fails.', version: 1, attachmentIds: [] }))
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument()
+    expect(bodies).toHaveLength(1)
     expect(store.ticket.title).toBe('Their title')
   })
 
-  it('shows the latest version after cancelling a conflict', async () => {
+  it('combines changes to different fields without asking', async () => {
+    const { bodies } = await editTitleWhile({ description: 'Their **text**' })
+    await save()
+
+    expect(await screen.findByRole('heading', { name: 'My title' })).toBeInTheDocument()
+    expect(bodies.at(-1)).toEqual({ title: 'My title', description: 'Their **text**', version: 2, attachmentIds: [] })
+  })
+
+  it('keeps mine, including what I typed after the warning', async () => {
+    const { bodies } = await editTitleWhile({ title: 'Their title' })
+    await save()
+    await screen.findByRole('alert')
+    await retype('Title', 'My better title')
+    await press('Keep mine')
+
+    expect(await screen.findByRole('heading', { name: 'My better title' })).toBeInTheDocument()
+    expect(bodies.at(-1)).toMatchObject({ title: 'My better title', version: 2 })
+  })
+
+  it('uses theirs, and sends nothing when that leaves no change', async () => {
+    const { bodies } = await editTitleWhile({ title: 'Their title' })
+    await save()
+    await screen.findByRole('alert')
+    await press('Use theirs')
+
+    expect(await screen.findByRole('heading', { name: 'Their title' })).toBeInTheDocument()
+    expect(bodies).toHaveLength(1)
+  })
+
+  it('uses theirs only where we disagree, and still saves my other changes', async () => {
+    const { bodies } = await editTitleWhile({ title: 'Their title' }, { attachments: [attachment('old')] })
+    await press('Remove old.txt')
+    await save()
+    await screen.findByRole('alert')
+    await press('Use theirs')
+
+    await screen.findByRole('button', { name: 'Edit ticket' })
+    expect(bodies.at(-1)).toMatchObject({ title: 'Their title', attachmentIds: [], version: 2 })
+  })
+
+  it('shows a removed description, and can accept that', async () => {
     const store = mockTicket()
     mockSave(store)
     renderPage()
-
     await startEditing()
-    await retype('Title', 'My title')
-    store.ticket = { ...store.ticket, title: 'Their title', version: 2 }
+    typeText(screen.getByLabelText('Description'), ' Always.')
+    store.ticket = { ...store.ticket, description: null, version: 2 }
+    await save()
+
+    expect(await screen.findByText('They removed the description.')).toBeInTheDocument()
+    await press('Use theirs')
+    expect(await screen.findByText('No description.')).toBeInTheDocument()
+  })
+
+  it('asks again when they change it once more', async () => {
+    const { store, bodies } = await editTitleWhile({ title: 'Their title' })
     await save()
     await screen.findByRole('alert')
-    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    store.ticket = { ...store.ticket, title: 'Their second title', version: 3 }
+    await press('Keep mine')
+
+    await waitFor(() => expect(theirs('Their title')).toHaveTextContent('Their second title'))
+    expect(store.ticket.title).toBe('Their second title')
+    await press('Keep mine')
+    expect(await screen.findByRole('heading', { name: 'My title' })).toBeInTheDocument()
+    expect(bodies.at(-1)).toMatchObject({ version: 3 })
+  })
+
+  it("loads their version when the refusal doesn't include it", async () => {
+    const { store } = await editTitleWhile({ title: 'Their title' })
+    server.use(
+      http.put(`${url}/content`, () => HttpResponse.json({ status: 409, title: 'Changed by someone else.' }, { status: 409 })),
+    )
+    await save()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Someone else changed this too')
+    expect(theirs('Their title')).toHaveTextContent(store.ticket.title)
+  })
+
+  it('shows the latest version after cancelling', async () => {
+    await editTitleWhile({ title: 'Their title' })
+    await save()
+    await screen.findByRole('alert')
+    await press('Cancel')
     await userEvent.click(await screen.findByRole('button', { name: 'Discard' }))
 
     expect(await screen.findByRole('heading', { name: 'Their title' })).toBeInTheDocument()
