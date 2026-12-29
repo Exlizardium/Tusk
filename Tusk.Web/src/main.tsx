@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CssBaseline, ThemeProvider, createTheme } from '@mui/material'
+import { Box, CssBaseline, ThemeProvider, createTheme } from '@mui/material'
 import '@fontsource/roboto/300.css'
 import '@fontsource/roboto/400.css'
 import '@fontsource/roboto/500.css'
@@ -20,7 +20,11 @@ createRoot(document.getElementById('root')!).render(
         <CssBaseline />
         <RouterProvider router={router} />
       </ThemeProvider>
-      <ReactQueryDevtools />
+      {import.meta.env.DEV && (
+        <Box sx={{ position: 'fixed', top: 72, right: 4, zIndex: 'tooltip', transform: 'scale(0.6)' }}>
+          <ReactQueryDevtools buttonPosition="relative" />
+        </Box>
+      )}
     </QueryClientProvider>
   </StrictMode>,
 )

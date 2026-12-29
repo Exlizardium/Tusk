@@ -118,6 +118,70 @@ namespace Tusk.Api.Tests.Integration
         }
 
         [Fact]
+        public async Task TicketForms_ExplainProblemsInPlainWords()
+        {
+            var admin = await _factory.AddUserAsync("Admin");
+            var customer = await _factory.LoginAsNewUserAsync("Customer");
+            var project = await _factory.SeedProjectAsync(admin.Id);
+            var ticket = await _factory.SeedTicketAsync(project.Id, customer.Id);
+            var tooLong = new { title = new string('t', 201), description = new string('d', 4001), version = 1 };
+
+            var emptyCreate = await (await customer.Client.PostAsJsonAsync(
+                $"/api/projects/{project.Id}/tickets", new { title = "" })).Content.ReadAsStringAsync();
+            var longCreate = await (await customer.Client.PostAsJsonAsync(
+                $"/api/projects/{project.Id}/tickets", tooLong)).Content.ReadAsStringAsync();
+            var emptyEdit = await (await customer.Client.PutAsJsonAsync(
+                $"/api/projects/{project.Id}/tickets/{ticket.Id}/content", new { title = " ", version = 1 })).Content.ReadAsStringAsync();
+            var longEdit = await (await customer.Client.PutAsJsonAsync(
+                $"/api/projects/{project.Id}/tickets/{ticket.Id}/content", tooLong)).Content.ReadAsStringAsync();
+
+            Assert.Contains("Enter a title.", emptyCreate);
+            Assert.Contains("Choose a priority.", emptyCreate);
+            Assert.Contains("Enter a title.", emptyEdit);
+            foreach (var body in new[] { longCreate, longEdit })
+            {
+                Assert.Contains("Use at most 200 characters.", body);
+                Assert.Contains("Use at most 4000 characters.", body);
+            }
+        }
+
+        [Fact]
+        public async Task CommentForms_ExplainProblemsInPlainWords()
+        {
+            var admin = await _factory.AddUserAsync("Admin");
+            var customer = await _factory.LoginAsNewUserAsync("Customer");
+            var project = await _factory.SeedProjectAsync(admin.Id);
+            var ticket = await _factory.SeedTicketAsync(project.Id, customer.Id);
+            var comments = $"/api/tickets/{ticket.Id}/comments";
+
+            foreach (var (message, expected) in new[] { (" ", "Enter a message."), (new string('m', 4001), "Use at most 4000 characters.") })
+            {
+                var create = await customer.Client.PostAsJsonAsync(comments, new { message });
+                var edit = await customer.Client.PutAsJsonAsync($"{comments}/1", new { message });
+
+                Assert.Contains(expected, await create.Content.ReadAsStringAsync());
+                Assert.Contains(expected, await edit.Content.ReadAsStringAsync());
+            }
+        }
+
+        [Fact]
+        public async Task ChangingADeletedComment_SaysItNoLongerExists()
+        {
+            var admin = await _factory.AddUserAsync("Admin");
+            var customer = await _factory.LoginAsNewUserAsync("Customer");
+            var project = await _factory.SeedProjectAsync(admin.Id);
+            var ticket = await _factory.SeedTicketAsync(project.Id, customer.Id);
+
+            var edit = await customer.Client.PutAsJsonAsync($"/api/tickets/{ticket.Id}/comments/99", new { message = "Hi" });
+            var delete = await customer.Client.DeleteAsync($"/api/tickets/{ticket.Id}/comments/99");
+
+            Assert.Equal(HttpStatusCode.NotFound, edit.StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, delete.StatusCode);
+            Assert.Equal("This message no longer exists.", await edit.Content.ReadAsStringAsync());
+            Assert.Equal("This message no longer exists.", await delete.Content.ReadAsStringAsync());
+        }
+
+        [Fact]
         public async Task UpdateTicketContent_Returns400_WhenTitleTooLong()
         {
             var admin = await _factory.AddUserAsync("Admin");

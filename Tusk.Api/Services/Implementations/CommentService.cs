@@ -54,6 +54,7 @@ namespace Tusk.Api.Services.Implementations
             return await _context.Comments
                 .Where(c => c.TicketId == ticketId)
                 .OrderBy(c => c.CreatedAt)
+                .ThenBy(c => c.Id)
                 .Select(ToDtoExpression)
                 .ToListAsync();
         }

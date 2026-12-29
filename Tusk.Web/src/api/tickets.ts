@@ -1,8 +1,8 @@
-import { keepPreviousData, queryOptions } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
 import { NOT_CLOSED, type TicketFilterValues } from '../ticketFilters'
 import type { TicketSort } from '../ticketSort'
-import type { PagedResultDto, TicketDto } from './types'
+import type { CreateTicketDto, PagedResultDto, TicketDto, UpdateTicketContentDto } from './types'
 
 const PAGE_SIZE = 20
 
@@ -27,7 +27,7 @@ const ticketListQuery = (path: `/${string}`, source: Record<string, string>, par
   })
 
 export const projectTicketsQuery = (projectId: string, params: TicketListParams) =>
-  ticketListQuery(`/api/projects/${encodeURIComponent(projectId)}/tickets`, { projectId }, params)
+  ticketListQuery(projectTicketsPath(projectId), { projectId }, params)
 
 export const queueQuery = (params: TicketListParams) => ticketListQuery('/api/tickets', { scope: 'queue' }, params)
 
@@ -36,3 +36,38 @@ export const myTicketsQuery = (params: TicketListParams) =>
 
 export const assignedTicketsQuery = (params: TicketListParams) =>
   ticketListQuery('/api/tickets/assigned', { scope: 'assigned' }, params)
+
+const projectTicketsPath = (projectId: string) => `/api/projects/${encodeURIComponent(projectId)}/tickets` as const
+
+const ticketPath = (projectId: string, ticketId: string) =>
+  `${projectTicketsPath(projectId)}/${encodeURIComponent(ticketId)}` as const
+
+export const ticketQuery = (projectId: string, ticketId: string) =>
+  queryOptions({
+    queryKey: ['tickets', 'detail', { projectId, ticketId }],
+    queryFn: ({ signal }) => api.get<TicketDto>(ticketPath(projectId, ticketId), { signal }),
+  })
+
+function useStoreTicket() {
+  const queryClient = useQueryClient()
+
+  return (ticket: TicketDto) => {
+    queryClient.setQueryData(ticketQuery(String(ticket.projectId), String(ticket.id)).queryKey, ticket)
+    void queryClient.invalidateQueries({ queryKey: ['tickets', 'list'] })
+  }
+}
+
+export function useCreateTicket(projectId: string) {
+  return useMutation({
+    mutationFn: (ticket: CreateTicketDto) => api.post<TicketDto>(projectTicketsPath(projectId), ticket),
+    onSuccess: useStoreTicket(),
+  })
+}
+
+export function useUpdateTicketContent(projectId: string, ticketId: string) {
+  return useMutation({
+    mutationFn: (content: UpdateTicketContentDto) =>
+      api.put<TicketDto>(`${ticketPath(projectId, ticketId)}/content`, content),
+    onSuccess: useStoreTicket(),
+  })
+}

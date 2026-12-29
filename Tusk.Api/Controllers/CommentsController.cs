@@ -118,7 +118,7 @@ namespace Tusk.Api.Controllers
             var existing = await _commentService.GetCommentAsync(ticketId, id);
             if (existing == null)
             {
-                return NotFound();
+                return NotFound("This message no longer exists.");
             }
 
             if (existing.UserId != userId)
@@ -129,7 +129,7 @@ namespace Tusk.Api.Controllers
             var updatedComment = await _commentService.UpdateCommentAsync(ticketId, id, dto);
             if (updatedComment == null)
             {
-                return NotFound();
+                return NotFound("This message no longer exists.");
             }
 
             return Ok(updatedComment);
@@ -144,7 +144,7 @@ namespace Tusk.Api.Controllers
             var existing = await _commentService.GetCommentAsync(ticketId, id);
             if (existing == null)
             {
-                return NotFound();
+                return NotFound("This message no longer exists.");
             }
 
             if (existing.UserId != userId && !User.IsInRole("Admin"))
@@ -155,7 +155,7 @@ namespace Tusk.Api.Controllers
             var deleted = await _commentService.DeleteCommentAsync(ticketId, id);
             if (!deleted)
             {
-                return NotFound();
+                return NotFound("This message no longer exists.");
             }
 
             return NoContent();

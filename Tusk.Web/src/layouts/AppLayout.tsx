@@ -1,4 +1,4 @@
-import { AppBar, Box, Button, Container, Toolbar, Typography } from '@mui/material'
+import { AppBar, Box, Button, Toolbar, Typography } from '@mui/material'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { hasRole, useCurrentUser, useLogout } from '../api/auth'
 import { RoleType } from '../api/enums'
@@ -22,7 +22,7 @@ function AppLayout() {
   const logout = useLogout()
 
   return (
-    <>
+    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>
       <AppBar position="static">
         <Toolbar sx={{ gap: 1, flexWrap: 'wrap' }}>
           <Typography
@@ -49,11 +49,9 @@ function AppLayout() {
           </Button>
         </Toolbar>
       </AppBar>
-      <Container component="main" sx={{ py: 3 }}>
-        {logout.isError && <ErrorAlert error={logout.error} />}
-        <Outlet />
-      </Container>
-    </>
+      {logout.isError && <ErrorAlert error={logout.error} />}
+      <Outlet />
+    </Box>
   )
 }
 

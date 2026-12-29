@@ -5,15 +5,15 @@ namespace Tusk.Api.Dtos.Tickets
 {
     public class CreateTicketDto
     {
-        [Required]
-        [MaxLength(200)]
+        [Required(ErrorMessage = "Enter a title.")]
+        [MaxLength(200, ErrorMessage = "Use at most 200 characters.")]
         public string Title { get; set; } = null!;
 
-        [MaxLength(4000)]
+        [MaxLength(4000, ErrorMessage = "Use at most 4000 characters.")]
         public string? Description { get; set; }
 
-        [Required]
-        [EnumDataType(typeof(TicketPriority))]
+        [Required(ErrorMessage = "Choose a priority.")]
+        [EnumDataType(typeof(TicketPriority), ErrorMessage = "Choose a priority.")]
         public TicketPriority? Priority { get; set; }
     }
 }

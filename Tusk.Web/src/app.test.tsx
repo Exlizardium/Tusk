@@ -195,6 +195,25 @@ describe('when the session expires', () => {
     await waitFor(() => expect(currentUrl()).toBe('/my-tickets?page=3'))
   })
 
+  it('goes to login even with a half-filled form open', async () => {
+    const session = mockSession(RoleType.Customer)
+    server.use(
+      http.get(`${API}/api/projects/7`, () =>
+        HttpResponse.json({ id: 7, version: 1, name: 'Website', description: null, createdAt: '2026-01-01T12:00:00Z', createdById: null }),
+      ),
+    )
+    const { queryClient, currentUrl } = renderApp('/projects/7/tickets/new')
+    await userEvent.type(await screen.findByLabelText('Title'), 'Half done')
+
+    session.loggedIn = false
+    await act(async () => {
+      await queryClient.fetchQuery(probe).catch(() => {})
+    })
+
+    expect(await screen.findByText(/session has expired/)).toBeInTheDocument()
+    expect(currentUrl()).toBe('/login?returnTo=%2Fprojects%2F7%2Ftickets%2Fnew')
+  })
+
   it('does not log out on a 403', async () => {
     mockSession(RoleType.Customer)
     server.use(http.get(`${API}/api/probe`, () => new HttpResponse(null, { status: 403 })))

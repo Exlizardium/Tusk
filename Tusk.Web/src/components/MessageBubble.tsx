@@ -1,0 +1,112 @@
+import DeleteIcon from '@mui/icons-material/DeleteOutlined'
+import EditIcon from '@mui/icons-material/Edit'
+import { Box, IconButton, Typography } from '@mui/material'
+import { useState } from 'react'
+import { useDeleteComment, useUpdateComment } from '../api/comments'
+import type { CommentDto } from '../api/types'
+import { formatDateTime } from '../format'
+import { normalizeMarkdown } from '../markdown'
+import ConfirmDialog from './ConfirmDialog'
+import FormattedText from './FormattedText'
+import MessageForm from './MessageForm'
+
+interface MessageBubbleProps {
+  comment: CommentDto
+  isMine: boolean
+  canDelete: boolean
+}
+
+const smallIcon = { fontSize: 14 }
+
+function MessageBubble({ comment, isMine, canDelete }: MessageBubbleProps) {
+  const [isEditing, setIsEditing] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
+  const updateComment = useUpdateComment(comment.ticketId, comment.id)
+  const deleteComment = useDeleteComment(comment.ticketId, comment.id)
+
+  const save = async (message: string) => {
+    if (message !== normalizeMarkdown(comment.message)) await updateComment.mutateAsync({ message })
+    setIsEditing(false)
+  }
+
+  const askToDelete = () => {
+    deleteComment.reset()
+    setIsDeleting(true)
+  }
+
+  return (
+    <Box
+      component="li"
+      data-mine={isMine}
+      sx={{
+        alignSelf: isMine ? 'flex-end' : 'flex-start',
+        width: isEditing ? '100%' : 'auto',
+        maxWidth: 'min(85%, 640px)',
+      }}
+    >
+      <Box
+        sx={{
+          px: 1.5,
+          py: 1,
+          borderRadius: 3,
+          [isMine ? 'borderBottomRightRadius' : 'borderBottomLeftRadius']: 4,
+          bgcolor: isMine ? '#e3f2fd' : 'grey.100',
+        }}
+      >
+        {!isMine && (
+          <Typography variant="subtitle2" component="p">
+            {comment.userName}
+          </Typography>
+        )}
+        {isEditing ? (
+          <MessageForm
+            label="Edit your message"
+            message={normalizeMarkdown(comment.message)}
+            onSubmit={save}
+            onCancel={() => setIsEditing(false)}
+          />
+        ) : (
+          <FormattedText markdown={comment.message} variant="body2" />
+        )}
+      </Box>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: isMine ? 'flex-end' : 'flex-start',
+          gap: 0.5,
+          px: 1,
+          minHeight: 24,
+        }}
+      >
+        <Typography variant="caption" color="textSecondary">
+          {formatDateTime(comment.createdAt)}
+          {comment.updatedAt && ' (edited)'}
+        </Typography>
+        {isMine && !isEditing && (
+          <IconButton size="small" aria-label="Edit message" onClick={() => setIsEditing(true)}>
+            <EditIcon sx={smallIcon} />
+          </IconButton>
+        )}
+        {canDelete && !isEditing && (
+          <IconButton size="small" aria-label="Delete message" onClick={askToDelete}>
+            <DeleteIcon sx={smallIcon} />
+          </IconButton>
+        )}
+      </Box>
+      <ConfirmDialog
+        open={isDeleting}
+        title="Delete this message?"
+        text="It will be gone for everyone, and you can't get it back."
+        keepLabel="Keep it"
+        confirmLabel="Delete"
+        error={deleteComment.error}
+        loading={deleteComment.isPending}
+        onKeep={() => setIsDeleting(false)}
+        onConfirm={() => deleteComment.mutate(undefined, { onSuccess: () => setIsDeleting(false) })}
+      />
+    </Box>
+  )
+}
+
+export default MessageBubble

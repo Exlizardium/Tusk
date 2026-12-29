@@ -1,13 +1,126 @@
-import { Typography } from '@mui/material'
+import EditIcon from '@mui/icons-material/Edit'
+import { Box, IconButton, Typography } from '@mui/material'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { useParams } from 'react-router'
+import { ApiError, isMissing } from '../api/ApiError'
+import { hasRole, useCurrentUser } from '../api/auth'
+import { RoleType } from '../api/enums'
+import { ticketQuery, useUpdateTicketContent } from '../api/tickets'
+import type { TicketDto } from '../api/types'
+import ErrorAlert from '../components/ErrorAlert'
+import FormattedText from '../components/FormattedText'
+import Loading from '../components/Loading'
+import MessagePage from '../components/MessagePage'
+import PageContainer from '../components/PageContainer'
+import SidePanel from '../components/SidePanel'
+import TicketDetails from '../components/TicketDetails'
+import TicketForm from '../components/TicketForm'
+import TicketMessages from '../components/TicketMessages'
+import UnsavedChangesGuard from '../components/UnsavedChangesGuard'
+import { normalizeMarkdown } from '../markdown'
+
+const CONFLICT_MESSAGE =
+  "Someone else changed this ticket while you were editing, so your changes weren't saved. " +
+  'Copy anything you want to keep, then press Cancel to see the latest version.'
+
+const hasStatus = (error: unknown, status: number) => error instanceof ApiError && error.status === status
 
 function TicketDetailPage() {
-  const { projectId, ticketId } = useParams()
+  const { projectId = '', ticketId = '' } = useParams()
+
+  return <Ticket key={`${projectId}/${ticketId}`} projectId={projectId} ticketId={ticketId} />
+}
+
+function Ticket({ projectId, ticketId }: { projectId: string; ticketId: string }) {
+  const user = useCurrentUser()
+  const ticket = useQuery(ticketQuery(projectId, ticketId))
+  const [editedTicket, setEditedTicket] = useState<TicketDto | null>(null)
+
+  if (!ticket.data || isMissing(ticket.error) || hasStatus(ticket.error, 403)) {
+    return (
+      <PageContainer>
+        {isMissing(ticket.error) ? (
+          <MessagePage title="Ticket not found" />
+        ) : hasStatus(ticket.error, 403) ? (
+          <MessagePage title="You can't open this ticket" />
+        ) : ticket.error ? (
+          <ErrorAlert error={ticket.error} onRetry={() => ticket.refetch()} />
+        ) : (
+          <Loading />
+        )}
+      </PageContainer>
+    )
+  }
+
+  const { id, title, description, customerId } = ticket.data
+  const canEdit = user?.id === customerId || hasRole(user, RoleType.Agent)
 
   return (
-    <Typography variant="h4">
-      Ticket {ticketId} in project {projectId}
-    </Typography>
+    <UnsavedChangesGuard>
+      <SidePanel name="details" storageKey="tusk.detailsPanel" panel={<TicketDetails ticket={ticket.data} />}>
+        {editedTicket ? (
+          <EditTicket ticket={editedTicket} onDone={() => setEditedTicket(null)} />
+        ) : (
+          <Box>
+            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, mb: 1 }}>
+              <Typography variant="h5" component="h1" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                {title}
+              </Typography>
+              {canEdit && (
+                <IconButton size="small" aria-label="Edit ticket" onClick={() => setEditedTicket(ticket.data)}>
+                  <EditIcon fontSize="small" />
+                </IconButton>
+              )}
+            </Box>
+            {description ? (
+              <Box sx={{ maxHeight: { md: '25vh' }, overflowY: { md: 'auto' } }}>
+                <FormattedText markdown={description} />
+              </Box>
+            ) : (
+              <Typography color="textSecondary">No description.</Typography>
+            )}
+          </Box>
+        )}
+        <TicketMessages ticketId={id} />
+      </SidePanel>
+    </UnsavedChangesGuard>
+  )
+}
+
+function EditTicket({ ticket, onDone }: { ticket: TicketDto; onDone: () => void }) {
+  const queryClient = useQueryClient()
+  const { queryKey } = ticketQuery(String(ticket.projectId), String(ticket.id))
+  const description = normalizeMarkdown(ticket.description ?? '')
+  const updateContent = useUpdateTicketContent(String(ticket.projectId), String(ticket.id))
+
+  const save = async (title: string, description: string | null) => {
+    if (title === ticket.title && description === ticket.description) return
+    try {
+      await updateContent.mutateAsync({ title, description, version: ticket.version })
+    } catch (error) {
+      if (!hasStatus(error, 409)) throw error
+      void queryClient.invalidateQueries({ queryKey })
+      throw new ApiError(409, CONFLICT_MESSAGE, { cause: error })
+    }
+  }
+
+  return (
+    <Box>
+      <Typography variant="h5" component="h1" sx={{ mb: 2 }}>
+        Edit ticket
+      </Typography>
+      <TicketForm
+        defaultValues={{ title: ticket.title, description, priority: ticket.priority }}
+        descriptionRows={8}
+        submitLabel="Save"
+        onCancel={onDone}
+        onSubmit={async (values) => {
+          await save(values.title, values.description === description ? ticket.description : values.description || null)
+          onDone()
+        }}
+      />
+    </Box>
   )
 }
 
