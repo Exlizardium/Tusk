@@ -81,7 +81,8 @@ namespace Tusk.Api.Services.Implementations
             return await ProjectTicketAsync(ticket.Id);
         }
 
-        private static async Task<PagedResultDto<TicketDto>> ToPagedResultAsync(IQueryable<Ticket> source, TicketQueryParams query)
+        private static async Task<PagedResultDto<TicketDto>> ToPagedResultAsync(
+            IQueryable<Ticket> source, TicketQueryParams query, bool oldestFirst = false)
         {
             var page = Math.Max(1, query.Page);
             var pageSize = Math.Clamp(query.PageSize, 1, 100);
@@ -95,11 +96,16 @@ namespace Tusk.Api.Services.Implementations
             if (!string.IsNullOrEmpty(query.AssignedToId))
                 source = source.Where(t => t.AssignedToId == query.AssignedToId);
 
+            if (query.Unassigned)
+                source = source.Where(t => t.AssignedToId == null);
+
             var totalCount = await source.CountAsync();
 
-            var items = await source
-                .OrderByDescending(t => t.CreatedAt)
-                .ThenByDescending(t => t.Id)
+            var ordered = oldestFirst
+                ? source.OrderBy(t => t.CreatedAt).ThenBy(t => t.Id)
+                : source.OrderByDescending(t => t.CreatedAt).ThenByDescending(t => t.Id);
+
+            var items = await ordered
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .Select(ToDtoExpression)
@@ -235,6 +241,11 @@ namespace Tusk.Api.Services.Implementations
             await _context.SaveChangesAsync();
 
             return await ProjectTicketAsync(ticket.Id);
+        }
+
+        public async Task<PagedResultDto<TicketDto>> GetQueueAsync(TicketQueryParams query)
+        {
+            return await ToPagedResultAsync(_context.Tickets, query, oldestFirst: true);
         }
 
         public async Task<PagedResultDto<TicketDto>> GetMyTicketsAsync(string userId, TicketQueryParams query)

@@ -318,6 +318,100 @@ namespace Tusk.Api.Tests.Integration
             Assert.Equal("Mine", Assert.Single(result!.Items).Title);
         }
 
+        private Task<Ticket> SeedQueueTicketAsync(int projectId, string customerId, string title, DateTime createdAt,
+            TicketStatus status = TicketStatus.Open, TicketPriority priority = TicketPriority.Medium, string? assignedToId = null) =>
+            _factory.SeedAsync(new Ticket
+            {
+                Title = title,
+                Status = status,
+                Priority = priority,
+                CustomerId = customerId,
+                AssignedToId = assignedToId,
+                ProjectId = projectId,
+                CreatedAt = createdAt
+            });
+
+        [Fact]
+        public async Task Queue_Returns401_WithoutToken()
+        {
+            var response = await _factory.CreateClient().GetAsync("/api/tickets");
+
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        }
+
+        [Fact]
+        public async Task Queue_Returns403_ForCustomer()
+        {
+            var customer = await _factory.LoginAsNewUserAsync("Customer");
+
+            var response = await customer.Client.GetAsync("/api/tickets");
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+
+        [Theory]
+        [InlineData("Agent")]
+        [InlineData("Admin")]
+        public async Task Queue_ReturnsTicketsOfAllProjectsAndCustomers_OldestFirst(string role)
+        {
+            var firstProject = await SeedProjectAsync();
+            var staff = await _factory.LoginAsNewUserAsync(role);
+            var secondProject = await _factory.SeedAsync(new Project { Name = "Second", CreatedById = staff.Id });
+            var customer = await _factory.AddUserAsync("Customer");
+            var otherCustomer = await _factory.AddUserAsync("Customer");
+            var now = DateTime.UtcNow;
+            await SeedQueueTicketAsync(firstProject.Id, customer.Id, "Newest", now);
+            await SeedQueueTicketAsync(secondProject.Id, otherCustomer.Id, "Oldest", now.AddDays(-2));
+            await SeedQueueTicketAsync(firstProject.Id, otherCustomer.Id, "Middle", now.AddDays(-1));
+
+            var result = await staff.Client.GetFromJsonAsync<PagedResultDto<TicketDto>>("/api/tickets");
+
+            Assert.Equal(["Oldest", "Middle", "Newest"], result!.Items.Select(t => t.Title));
+        }
+
+        [Fact]
+        public async Task Queue_PagesWithoutRepeatsOrGaps_WhenCreatedAtTheSameTime()
+        {
+            var project = await SeedProjectAsync();
+            var agent = await _factory.LoginAsNewUserAsync("Agent");
+            var now = DateTime.UtcNow;
+            var ids = new List<int>();
+            for (var i = 0; i < 5; i++)
+                ids.Add((await SeedQueueTicketAsync(project.Id, agent.Id, $"Ticket {i}", now)).Id);
+
+            var seen = new List<int>();
+            for (var page = 1; page <= 3; page++)
+            {
+                var result = await agent.Client.GetFromJsonAsync<PagedResultDto<TicketDto>>($"/api/tickets?page={page}&pageSize=2");
+                Assert.Equal(5, result!.TotalCount);
+                seen.AddRange(result.Items.Select(t => t.Id));
+            }
+
+            Assert.Equal(ids, seen);
+        }
+
+        [Theory]
+        [InlineData("", 4)]
+        [InlineData("?unassigned=true", 3)]
+        [InlineData("?unassigned=false", 4)]
+        [InlineData("?unassigned=true&status=0", 2)]
+        [InlineData("?unassigned=true&status=0&priority=3", 1)]
+        public async Task Queue_AppliesFilters(string search, int expectedCount)
+        {
+            var project = await SeedProjectAsync();
+            var agent = await _factory.LoginAsNewUserAsync("Agent");
+            var now = DateTime.UtcNow;
+            await SeedQueueTicketAsync(project.Id, agent.Id, "Taken", now, assignedToId: agent.Id);
+            await SeedQueueTicketAsync(project.Id, agent.Id, "Free", now);
+            await SeedQueueTicketAsync(project.Id, agent.Id, "Free critical", now, priority: TicketPriority.Critical);
+            await SeedQueueTicketAsync(project.Id, agent.Id, "Free closed", now, status: TicketStatus.Closed);
+
+            var result = await agent.Client.GetFromJsonAsync<PagedResultDto<TicketDto>>($"/api/tickets{search}");
+
+            Assert.Equal(expectedCount, result!.TotalCount);
+            Assert.Equal(expectedCount, result.Items.Count());
+        }
+
         [Fact]
         public async Task Assigned_Returns403_ForCustomer()
         {

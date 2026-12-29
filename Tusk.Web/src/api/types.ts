@@ -120,6 +120,7 @@ export interface TicketQueryParams extends PageQueryParams {
   status?: TicketStatus
   priority?: TicketPriority
   assignedToId?: string
+  unassigned?: boolean
 }
 
 export interface CommentDto {

@@ -23,6 +23,15 @@ namespace Tusk.Api.Controllers
             return User.FindFirstValue(ClaimTypes.NameIdentifier);
         }
 
+        [Authorize(Roles = "Agent,Admin")]
+        [HttpGet]
+        public async Task<IActionResult> GetQueue([FromQuery] TicketQueryParams query)
+        {
+            var tickets = await _ticketService.GetQueueAsync(query);
+
+            return Ok(tickets);
+        }
+
         [Authorize]
         [HttpGet("mine")]
         public async Task<IActionResult> GetMyTickets([FromQuery] TicketQueryParams query)

@@ -10,5 +10,6 @@ namespace Tusk.Api.Dtos.Tickets
         public TicketStatus? Status { get; set; }
         public TicketPriority? Priority { get; set; }
         public string? AssignedToId { get; set; }
+        public bool Unassigned { get; set; }
     }
 }

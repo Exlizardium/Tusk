@@ -20,6 +20,7 @@ namespace Tusk.Api.Services.Interfaces
         Task<TicketDto?> CloseTicketAsync(int projectId, int ticketId, string closedById, CloseTicketDto dto);
         Task<TicketDto?> ReopenTicketAsync(int projectId, int ticketId);
 
+        Task<PagedResultDto<TicketDto>> GetQueueAsync(TicketQueryParams query);
         Task<PagedResultDto<TicketDto>> GetMyTicketsAsync(string userId, TicketQueryParams query);
         Task<PagedResultDto<TicketDto>> GetAssignedTicketsAsync(string userId, TicketQueryParams query);
     }

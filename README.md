@@ -92,6 +92,7 @@ Outside local development the cookie is marked `Secure`, so it needs HTTPS. Set 
 | Projects | `/api/projects` |
 | Tickets | `/api/projects/{projectId}/tickets` |
 | My tickets | `GET /api/tickets/mine`, `GET /api/tickets/assigned` |
+| Staff queue | `GET /api/tickets` (all projects, oldest first; `?unassigned=true` for tickets nobody has taken) |
 | Comments | `/api/tickets/{ticketId}/comments` |
 | Admin | `GET /api/admin/users-with-roles`, `PUT /api/admin/users/{userId}/role` |
 | Health | `GET /health` (no token needed) |
