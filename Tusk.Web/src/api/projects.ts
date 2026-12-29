@@ -11,3 +11,9 @@ export const projectsQuery = (page: number) =>
       api.get<PagedResultDto<ProjectDto>>(`/api/projects?page=${page}&pageSize=${PAGE_SIZE}`, { signal }),
     placeholderData: keepPreviousData,
   })
+
+export const projectQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['projects', 'detail', id],
+    queryFn: ({ signal }) => api.get<ProjectDto>(`/api/projects/${encodeURIComponent(id)}`, { signal }),
+  })
