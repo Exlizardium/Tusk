@@ -246,6 +246,22 @@ describe('formatting messages', () => {
   })
 })
 
+it('shows the ticket as yours after your message took it', async () => {
+  const store = mockMessages()
+  renderPage()
+  const composer = await box()
+  server.use(
+    http.get(`${API}/api/projects/7/tickets/12`, () =>
+      HttpResponse.json(ticket(12, store.sent.length > 0 ? { assignedToId: 'u1', assignedToName: 'Ann Lee' } : {})),
+    ),
+  )
+
+  typeText(composer, 'On it')
+  pressEnter(composer)
+
+  expect(await screen.findByRole('button', { name: 'Release' })).toBeInTheDocument()
+})
+
 describe('files', () => {
   const file = (name: string, size = 5) => new File(['x'.repeat(size)], name)
   const choose = async (...files: File[]) => {

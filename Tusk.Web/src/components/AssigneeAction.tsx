@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { hasRole, useCurrentUser } from '../api/auth'
 import { RoleType } from '../api/enums'
 import type { TicketDto } from '../api/types'
+import AssignTicketDialog from './AssignTicketDialog'
 import ConfirmDialog from './ConfirmDialog'
 
 interface AssigneeActionProps {
@@ -13,32 +14,39 @@ interface AssigneeActionProps {
 
 function AssigneeAction({ ticket, isPending, onAction }: AssigneeActionProps) {
   const user = useCurrentUser()
-  const [isConfirming, setIsConfirming] = useState(false)
-
-  if (ticket.assignedToId === null) {
-    return (
-      <Button size="small" disabled={isPending} onClick={() => onAction('take')}>
-        Take
-      </Button>
-    )
-  }
-
-  if (ticket.assignedToId === user?.id || !hasRole(user, RoleType.Admin)) return null
+  const [openDialog, setOpenDialog] = useState<'takeOver' | 'assign' | null>(null)
+  const isFree = ticket.assignedToId === null
+  const isMine = ticket.assignedToId === user?.id
+  const isAdmin = hasRole(user, RoleType.Admin)
+  const closeDialog = () => setOpenDialog(null)
 
   return (
     <>
-      <Button size="small" disabled={isPending} onClick={() => setIsConfirming(true)}>
-        Take over
-      </Button>
+      {isFree && (
+        <Button size="small" disabled={isPending} onClick={() => onAction('take')}>
+          Take
+        </Button>
+      )}
+      {!isFree && !isMine && isAdmin && (
+        <Button size="small" disabled={isPending} onClick={() => setOpenDialog('takeOver')}>
+          Take over
+        </Button>
+      )}
+      {(isFree || isMine || isAdmin) && (
+        <Button size="small" disabled={isPending} onClick={() => setOpenDialog('assign')}>
+          Assign
+        </Button>
+      )}
+      {openDialog === 'assign' && <AssignTicketDialog ticket={ticket} onDone={closeDialog} />}
       <ConfirmDialog
-        open={isConfirming}
+        open={openDialog === 'takeOver'}
         title="Take over this ticket?"
         text={`${ticket.assignedToName} is working on it now. It will be assigned to you instead.`}
         keepLabel="Cancel"
         confirmLabel="Take over"
-        onKeep={() => setIsConfirming(false)}
+        onKeep={closeDialog}
         onConfirm={() => {
-          setIsConfirming(false)
+          closeDialog()
           onAction('take?takeOver=true')
         }}
       />

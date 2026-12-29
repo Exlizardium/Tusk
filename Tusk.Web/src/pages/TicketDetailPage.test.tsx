@@ -11,7 +11,7 @@ import type { TicketDto } from '../api/types'
 import { attachment, mockUploads } from '../test/attachments'
 import { createTestQueryClient, renderWithQueryClient } from '../test/render'
 import { API, server } from '../test/server'
-import { ticket } from '../test/tickets'
+import { mockAssignableUsers, ticket } from '../test/tickets'
 import TicketDetailPage from './TicketDetailPage'
 
 const url = `${API}/api/projects/7/tickets/12`
@@ -190,6 +190,21 @@ describe('editing a ticket', () => {
       { title: 'Login is broken', description: 'It fails.', version: 1, attachmentIds: ['kept', 'new'] },
     ])
     expect(calls.deleted).toEqual([])
+  })
+
+  it('saves the edit when only the status, priority or assignee changed meanwhile', async () => {
+    const store = mockTicket()
+    const bodies = mockSave(store)
+    renderPage()
+
+    await startEditing()
+    await retype('Title', 'Login fails')
+    store.ticket = { ...store.ticket, version: 2, assignedToId: 'a1', status: TicketStatus.InProgress }
+    await save()
+
+    expect(await screen.findByRole('heading', { name: 'Login fails' })).toBeInTheDocument()
+    expect(bodies).toMatchObject([{ version: 1 }, { version: 2, title: 'Login fails' }])
+    expect(detail('Status')).toHaveTextContent('In progress')
   })
 
   it('asks before throwing changes away on cancel', async () => {
@@ -597,12 +612,58 @@ describe('staff actions in the details panel', () => {
     expect(button('Release')).not.toBeInTheDocument()
   })
 
+  const pickPerson = async (name: RegExp) => {
+    await userEvent.click(await screen.findByRole('button', { name: 'Assign' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Assign this ticket' }))
+    await userEvent.type(dialog.getByRole('combobox', { name: 'Name or email' }), 'b')
+    await userEvent.click(await screen.findByRole('option', { name }))
+    await userEvent.click(dialog.getByRole('button', { name: 'Assign' }))
+    return dialog
+  }
+
+  it.each([
+    ['a free ticket', {}, RoleType.Agent, ['Adam Agent', 'Bea Boss']],
+    ['your own ticket', { assignedToId: 'u1', assignedToName: 'Ann Lee' }, RoleType.Agent, ['Adam Agent', 'Bea Boss']],
+    ["a colleague's ticket as admin", held, RoleType.Admin, ['Bea Boss']],
+  ])('assigns %s to a colleague', async (_, overrides, role, names) => {
+    mockAssignableUsers()
+    const store = mockTicket(overrides)
+    const requests = mockAction('assign', store, { assignedToId: 'b1', assignedToName: 'Bea Boss', status: TicketStatus.InProgress })
+    renderPage({ role })
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Assign' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Assign this ticket' }))
+    expect(dialog.getByRole('button', { name: 'Assign' })).toBeDisabled()
+    await userEvent.click(dialog.getByRole('combobox', { name: 'Name or email' }))
+    await screen.findByRole('option', { name: /Bea Boss/ })
+    expect(screen.getAllByRole('option').map((option) => option.querySelector('span')?.textContent)).toEqual(names)
+    await userEvent.click(screen.getByRole('option', { name: /Bea Boss/ }))
+    await userEvent.click(dialog.getByRole('button', { name: 'Assign' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(detail('Assigned to')).toHaveTextContent('Bea Boss')
+    expect(detail('Status')).toHaveTextContent('In progress')
+    expect(requests).toEqual([{ search: '', body: { assignedToId: 'b1' } }])
+  })
+
+  it('explains when a colleague took the ticket before it was assigned', async () => {
+    mockAssignableUsers()
+    mockAction('assign', mockTicket(), held, 'Adam Agent has this ticket.')
+    renderPage()
+
+    const dialog = await pickPerson(/bea@x.test/)
+
+    expect(await dialog.findByRole('alert')).toHaveTextContent('Adam Agent has this ticket.')
+    await waitFor(() => expect(detail('Assigned to')).toHaveTextContent('Adam Agent'))
+    expect(dialog.getByRole('alert')).toBeInTheDocument()
+  })
+
   it("doesn't let an agent touch a colleague's assignment", async () => {
     mockTicket(held)
     renderPage()
 
     await screen.findByRole('heading', { name: 'Login is broken' })
-    for (const name of ['Take', 'Take over', 'Release']) expect(button(name)).not.toBeInTheDocument()
+    for (const name of ['Take', 'Take over', 'Release', 'Assign']) expect(button(name)).not.toBeInTheDocument()
   })
 
   it.each([

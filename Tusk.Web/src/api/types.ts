@@ -111,6 +111,12 @@ export interface UpdateTicketPriorityDto {
   priority: TicketPriority
 }
 
+export interface AssignableUserDto {
+  id: string
+  fullName: string
+  email: string | null
+}
+
 export interface AssignTicketDto {
   assignedToId: string
 }

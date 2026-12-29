@@ -244,6 +244,7 @@ namespace Tusk.Api.Services.Implementations
 
             _context.ExpectVersion(ticket, expectedVersion);
             ticket.AssignedToId = dto.AssignedToId;
+            ticket.Status = TicketStatus.InProgress;
             ticket.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
 

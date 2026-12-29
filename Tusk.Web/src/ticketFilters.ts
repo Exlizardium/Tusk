@@ -1,11 +1,12 @@
 import { ticketPriorityValues, ticketStatusValues, type TicketPriority, type TicketStatus } from './api/enums'
 
 export const NOT_CLOSED = 'notClosed'
+export const UNASSIGNED = 'unassigned'
 
 export interface TicketFilterValues {
   status?: TicketStatus | typeof NOT_CLOSED
   priority?: TicketPriority
-  unassigned?: true
+  assignedTo?: string
 }
 
 const ALL = 'all'
@@ -15,11 +16,15 @@ function readFilter<T>(value: string | null, options: readonly T[], fallback: T 
   return options.find((option) => String(option) === value) ?? fallback
 }
 
+function readAssignee(value: string | null, fallback: string | undefined): string | undefined {
+  return value === ALL ? undefined : value || fallback
+}
+
 export function readTicketFilters(search: URLSearchParams, defaults: TicketFilterValues = {}): TicketFilterValues {
   return {
     status: readFilter(search.get('status'), ticketStatusValues, defaults.status),
     priority: readFilter(search.get('priority'), ticketPriorityValues, defaults.priority),
-    unassigned: defaults.unassigned && readFilter(search.get('unassigned'), [true], defaults.unassigned),
+    assignedTo: 'assignedTo' in defaults ? readAssignee(search.get('assignedTo'), defaults.assignedTo) : undefined,
   }
 }
 

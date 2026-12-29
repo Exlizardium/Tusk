@@ -209,16 +209,19 @@ namespace Tusk.Api.Controllers
 
             var assignee = await _userManager.FindByIdAsync(dto.AssignedToId);
             if (assignee == null)
-                return BadRequest("Assignee not found");
+                return BadRequest("This person no longer has an account.");
 
             if (!await _userManager.IsInRoleAsync(assignee, "Agent") && !await _userManager.IsInRoleAsync(assignee, "Admin"))
-                return BadRequest("Assignee must be an Agent or Admin");
+                return BadRequest("Tickets can only be assigned to agents and admins.");
 
             var existing = await _ticketService.GetTicketByIdAsync(projectId, id);
             if (existing == null) return NotFound();
 
             if (IsHeldBySomeoneElse(existing, userId) && !User.IsInRole("Admin"))
                 return Conflict($"{existing.AssignedToName} has this ticket. Only they or an admin can hand it over.");
+
+            if (existing.Status == TicketStatus.Closed)
+                return Conflict("This ticket is closed. Reopen it first.");
 
             var updatedTicket = await _ticketService.AssignTicketAsync(projectId, id, existing.Version, dto);
             if (updatedTicket == null)

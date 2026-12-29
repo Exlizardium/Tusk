@@ -2,11 +2,11 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { TicketPriority, TicketStatus } from '../api/enums'
 import { renderWithQueryClient } from '../test/render'
 import { API, server } from '../test/server'
-import { mockTickets, ticket } from '../test/tickets'
+import { mockAssignableUsers, mockTickets, ticket } from '../test/tickets'
 import QueuePage from './QueuePage'
 
 const mixed = [
@@ -41,6 +41,8 @@ async function choose(filter: string, option: string) {
   await userEvent.click(screen.getByRole('combobox', { name: filter }))
   await userEvent.click(screen.getByRole('option', { name: option }))
 }
+
+beforeEach(mockAssignableUsers)
 
 describe('QueuePage', () => {
   it('starts with every unassigned ticket that is not closed', async () => {
@@ -81,7 +83,7 @@ describe('QueuePage', () => {
     await choose('Assigned to', 'All')
 
     expect(await screen.findByText('5 tickets')).toBeInTheDocument()
-    expect(currentUrl()).toBe('/queue?status=all&unassigned=all')
+    expect(currentUrl()).toBe('/queue?status=all&assignedTo=all')
     expect(requests.at(-1)).toBe('?page=1&pageSize=20')
 
     await choose('Status', 'Not closed')
@@ -91,12 +93,34 @@ describe('QueuePage', () => {
     expect(currentUrl()).toBe('/queue')
   })
 
+  it('can show the tickets of one person', async () => {
+    const requests = mockTickets('/api/tickets', mixed)
+    renderPage()
+    await screen.findByText('3 tickets')
+
+    await choose('Assigned to', 'Adam Agent')
+
+    expect(await screen.findByText('1 ticket')).toBeInTheDocument()
+    expect(titles()).toEqual(['Ticket 2'])
+    expect(headers()).toContain('Assigned to')
+    expect(currentUrl()).toBe('/queue?assignedTo=a1')
+    expect(requests.at(-1)).toBe('?page=1&pageSize=20&excludeClosed=true&assignedToId=a1')
+  })
+
+  it('still works when the address names someone who is gone', async () => {
+    mockTickets('/api/tickets', mixed)
+    renderPage('?assignedTo=gone')
+
+    expect(await screen.findByText('No tickets match these filters.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Assigned to' })).toHaveTextContent('Unknown person'))
+  })
+
   it.each([
-    ['?status=all&unassigned=all', '5 tickets'],
+    ['?status=all&assignedTo=all', '5 tickets'],
     ['?status=0', '2 tickets'],
     ['?status=3', '1 ticket'],
     ['?priority=3', '1 ticket'],
-    ['?status=abc&unassigned=maybe', '3 tickets'],
+    ['?status=abc&assignedTo=', '3 tickets'],
   ])('applies the address %s', async (search, count) => {
     mockTickets('/api/tickets', mixed)
     renderPage(search)
@@ -150,7 +174,7 @@ describe('taking a ticket from the queue', () => {
 
   it('offers it only for tickets that are free and not closed', async () => {
     mockTickets('/api/tickets', mixed)
-    renderPage('?status=all&unassigned=all')
+    renderPage('?status=all&assignedTo=all')
 
     await screen.findByText('5 tickets')
     expect(screen.getAllByRole('button', { name: /^Take/ }).map((button) => button.getAttribute('aria-label'))).toEqual([

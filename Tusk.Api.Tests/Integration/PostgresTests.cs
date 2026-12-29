@@ -38,6 +38,24 @@ namespace Tusk.Api.Tests.Integration
         }
 
         [Fact]
+        public async Task StaffAnsweringAtTheSameMoment_AllGetTheirMessageSaved_AndOneGetsTheTicket()
+        {
+            var customer = await _factory.AddUserAsync("Customer");
+            var project = await _factory.SeedProjectAsync(customer.Id);
+            var ticket = await _factory.SeedTicketAsync(project.Id, customer.Id);
+            var staff = new List<TestUser>();
+            for (var i = 0; i < 5; i++) staff.Add(await _factory.LoginAsNewUserAsync("Agent"));
+
+            var responses = await Task.WhenAll(staff.Select(agent =>
+                agent.Client.PostAsJsonAsync($"/api/tickets/{ticket.Id}/comments", new { message = "On it" })));
+
+            Assert.All(responses, response => Assert.Equal(HttpStatusCode.Created, response.StatusCode));
+            var saved = await _factory.QueryAsync(db => db.Tickets.SingleAsync());
+            Assert.Contains(saved.AssignedToId, staff.Select(agent => agent.Id));
+            Assert.Equal(ticket.Version + 1, saved.Version);
+        }
+
+        [Fact]
         public async Task DemotingTwoAdminsConcurrently_AbortsOne_SoAnAdminRemains()
         {
             var adminA = await _factory.AddUserAsync("Admin");

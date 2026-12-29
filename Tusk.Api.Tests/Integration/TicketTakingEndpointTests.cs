@@ -133,19 +133,152 @@ namespace Tusk.Api.Tests.Integration
             Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         }
 
+        [Fact]
+        public async Task Assign_PutsTheTicketInProgress()
+        {
+            var ticket = await SeedTicketAsync();
+            var colleague = await _factory.AddUserAsync("Agent");
+            var agent = await _factory.LoginAsNewUserAsync("Agent");
+
+            var response = await agent.Client.PutAsJsonAsync(Url(ticket, "assign"), new AssignTicketDto { AssignedToId = colleague.Id });
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var saved = await ReloadAsync(ticket);
+            Assert.Equal(colleague.Id, saved.AssignedToId);
+            Assert.Equal(TicketStatus.InProgress, saved.Status);
+        }
+
+        [Fact]
+        public async Task Assign_Returns409_WhenTicketIsClosed()
+        {
+            var ticket = await SeedTicketAsync(TicketStatus.Closed);
+            var agent = await _factory.LoginAsNewUserAsync("Agent");
+
+            var response = await agent.Client.PutAsJsonAsync(Url(ticket, "assign"), new AssignTicketDto { AssignedToId = agent.Id });
+
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Equal("This ticket is closed. Reopen it first.", await response.Content.ReadAsStringAsync());
+            await AssertUnchangedAsync(ticket);
+        }
+
+        [Fact]
+        public async Task Assign_ExplainsProblemsInPlainWords()
+        {
+            var ticket = await SeedTicketAsync();
+            var agent = await _factory.LoginAsNewUserAsync("Agent");
+
+            foreach (var (assigneeId, expected) in new[]
+            {
+                ("", "Choose a person."),
+                ("no-such-user", "This person no longer has an account."),
+                (ticket.CustomerId, "Tickets can only be assigned to agents and admins.")
+            })
+            {
+                var response = await agent.Client.PutAsJsonAsync(Url(ticket, "assign"), new AssignTicketDto { AssignedToId = assigneeId });
+
+                Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+                Assert.Contains(expected, await response.Content.ReadAsStringAsync());
+            }
+        }
+
+        [Fact]
+        public async Task AssignableUsers_ListsAgentsAndAdminsByName()
+        {
+            await _factory.AddUserAsync("Customer");
+            var agent = await _factory.LoginAsNewUserAsync("Agent");
+            var admin = await _factory.AddUserAsync("Admin");
+
+            var users = await agent.Client.GetFromJsonAsync<List<AssignableUserDto>>("/api/users/assignable");
+
+            Assert.Equal([admin.Id, agent.Id], users!.Select(u => u.Id));
+            Assert.Equal(["Admin Test", "Agent Test"], users!.Select(u => u.FullName));
+            Assert.Equal(admin.Email, users![0].Email);
+        }
+
+        [Fact]
+        public async Task AssignableUsers_Returns403_ForCustomer()
+        {
+            var customer = await _factory.LoginAsNewUserAsync("Customer");
+
+            var response = await customer.Client.GetAsync("/api/users/assignable");
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+
+        [Theory]
+        [InlineData("Agent")]
+        [InlineData("Admin")]
+        public async Task StaffMessage_TakesAFreeTicket(string role)
+        {
+            var ticket = await SeedTicketAsync();
+            var staff = await _factory.LoginAsNewUserAsync(role);
+
+            await SendMessageAsync(staff.Client, ticket);
+
+            var saved = await ReloadAsync(ticket);
+            Assert.Equal(staff.Id, saved.AssignedToId);
+            Assert.Equal(TicketStatus.InProgress, saved.Status);
+            Assert.Equal(ticket.Version + 1, saved.Version);
+            Assert.NotNull(saved.UpdatedAt);
+        }
+
+        [Theory]
+        [InlineData("Agent")]
+        [InlineData("Admin")]
+        public async Task StaffMessage_LeavesAColleaguesTicketAlone(string role)
+        {
+            var holder = await _factory.AddUserAsync("Agent");
+            var ticket = await SeedTicketAsync(assignedToId: holder.Id);
+            var staff = await _factory.LoginAsNewUserAsync(role);
+
+            await SendMessageAsync(staff.Client, ticket);
+
+            await AssertUnchangedAsync(ticket);
+        }
+
+        [Fact]
+        public async Task StaffMessage_LeavesAClosedTicketAlone()
+        {
+            var ticket = await SeedTicketAsync(TicketStatus.Closed);
+            var agent = await _factory.LoginAsNewUserAsync("Agent");
+
+            await SendMessageAsync(agent.Client, ticket);
+
+            await AssertUnchangedAsync(ticket);
+        }
+
+        [Theory]
+        [InlineData("Customer")]
+        [InlineData("Agent")]
+        public async Task ReportersMessage_LeavesTheTicketFree(string role)
+        {
+            var reporter = await _factory.LoginAsNewUserAsync(role);
+            var ticket = await SeedTicketAsync(customerId: reporter.Id);
+
+            await SendMessageAsync(reporter.Client, ticket);
+
+            await AssertUnchangedAsync(ticket);
+        }
+
+        private static async Task SendMessageAsync(HttpClient client, Ticket ticket)
+        {
+            var response = await client.PostAsJsonAsync($"/api/tickets/{ticket.Id}/comments", new { message = "Looking into it" });
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        }
+
         private static string Url(Ticket ticket, string action) =>
             $"/api/projects/{ticket.ProjectId}/tickets/{ticket.Id}/{action}";
 
-        private async Task<Ticket> SeedTicketAsync(TicketStatus status = TicketStatus.Open, string? assignedToId = null)
+        private async Task<Ticket> SeedTicketAsync(TicketStatus status = TicketStatus.Open, string? assignedToId = null, string? customerId = null)
         {
-            var customer = await _factory.AddUserAsync("Customer");
-            var project = await _factory.SeedProjectAsync(customer.Id);
+            customerId ??= (await _factory.AddUserAsync("Customer")).Id;
+            var project = await _factory.SeedProjectAsync(customerId);
             return await _factory.SeedAsync(new Ticket
             {
                 Title = "Ticket",
                 Status = status,
                 Priority = TicketPriority.Medium,
-                CustomerId = customer.Id,
+                CustomerId = customerId,
                 AssignedToId = assignedToId,
                 ProjectId = project.Id,
                 CreatedAt = DateTime.UtcNow

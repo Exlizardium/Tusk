@@ -11,8 +11,10 @@ import Loading from '../components/Loading'
 import MessagePage from '../components/MessagePage'
 import TicketList from '../components/TicketList'
 import { readPage } from '../paging'
-import { readTicketFilters } from '../ticketFilters'
+import { readTicketFilters, type TicketFilterValues } from '../ticketFilters'
 import { readTicketSort } from '../ticketSort'
+
+const staffFilters: TicketFilterValues = { assignedTo: undefined }
 
 function TicketListPage() {
   const { projectId = '' } = useParams()
@@ -23,10 +25,15 @@ function TicketListPage() {
 function ProjectTickets({ projectId }: { projectId: string }) {
   const [search] = useSearchParams()
   const isStaff = hasRole(useCurrentUser(), RoleType.Agent)
+  const filterDefaults = isStaff ? staffFilters : {}
 
   const project = useQuery(projectQuery(projectId))
   const tickets = useQuery(
-    projectTicketsQuery(projectId, { page: readPage(search), sort: readTicketSort(search), ...readTicketFilters(search) }),
+    projectTicketsQuery(projectId, {
+      page: readPage(search),
+      sort: readTicketSort(search),
+      ...readTicketFilters(search, filterDefaults),
+    }),
   )
 
   if (isMissing(project.error)) return <MessagePage title="Project not found" />
@@ -43,6 +50,7 @@ function ProjectTickets({ projectId }: { projectId: string }) {
         tickets={tickets}
         columns={isStaff ? ['customer', 'assignee'] : ['assignee']}
         emptyText="There are no tickets yet."
+        filterDefaults={filterDefaults}
         action={
           <Button component={Link} to={`/projects/${projectId}/tickets/new`} variant="contained">
             New ticket

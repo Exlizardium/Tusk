@@ -29,6 +29,14 @@ const CONFLICT_MESSAGE =
 
 const hasStatus = (error: unknown, status: number) => error instanceof ApiError && error.status === status
 
+const isTicket = (body: unknown): body is TicketDto =>
+  typeof body === 'object' && body !== null && 'version' in body && 'attachments' in body
+
+const attachmentIdsOf = ({ attachments }: TicketDto) => attachments.map(({ id }) => id).join()
+
+const hasSameContent = (a: TicketDto, b: TicketDto) =>
+  a.title === b.title && a.description === b.description && attachmentIdsOf(a) === attachmentIdsOf(b)
+
 function TicketDetailPage() {
   const { projectId = '', ticketId = '' } = useParams()
 
@@ -112,13 +120,22 @@ function EditTicket({ ticket, onDone }: { ticket: TicketDto; onDone: () => void 
   const description = normalizeMarkdown(ticket.description ?? '')
   const updateContent = useUpdateTicketContent(String(ticket.projectId), String(ticket.id))
 
-  const save = async (title: string, description: string | null, attachmentIds: string[]) => {
-    const hasSameFiles = attachmentIds.join() === ticket.attachments.map(({ id }) => id).join()
+  const save = async (
+    title: string,
+    description: string | null,
+    attachmentIds: string[],
+    version = ticket.version,
+  ): Promise<void> => {
+    const hasSameFiles = attachmentIds.join() === attachmentIdsOf(ticket)
     if (title === ticket.title && description === ticket.description && hasSameFiles) return
     try {
-      await updateContent.mutateAsync({ title, description, version: ticket.version, attachmentIds })
+      await updateContent.mutateAsync({ title, description, version, attachmentIds })
     } catch (error) {
-      if (!hasStatus(error, 409)) throw error
+      if (!(error instanceof ApiError) || error.status !== 409) throw error
+      const latest = error.body
+      if (isTicket(latest) && latest.version > version && hasSameContent(latest, ticket)) {
+        return save(title, description, attachmentIds, latest.version)
+      }
       void queryClient.invalidateQueries({ queryKey })
       throw new ApiError(409, CONFLICT_MESSAGE, { cause: error })
     }

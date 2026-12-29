@@ -77,7 +77,7 @@ namespace Tusk.Api.Controllers
                 return BadRequest(AttachmentsController.UnavailableMessage);
             }
 
-            var createdComment = await _commentService.CreateCommentAsync(dto, userId, ticketId);
+            var createdComment = await _commentService.CreateCommentAsync(dto, userId, ticketId, takeTicket: IsAgentOrAdmin());
             if (createdComment == null)
             {
                 return NotFound("Ticket not found");

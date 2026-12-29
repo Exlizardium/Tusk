@@ -28,6 +28,18 @@ export function ticket(id: number, overrides: Partial<TicketDto> = {}): TicketDt
   }
 }
 
+export function mockAssignableUsers() {
+  server.use(
+    http.get(`${API}/api/users/assignable`, () =>
+      HttpResponse.json([
+        { id: 'a1', fullName: 'Adam Agent', email: 'adam@x.test' },
+        { id: 'u1', fullName: 'Ann Lee', email: 'ann@x.test' },
+        { id: 'b1', fullName: 'Bea Boss', email: 'bea@x.test' },
+      ]),
+    ),
+  )
+}
+
 export function mockTickets(path: string, tickets: TicketDto[]) {
   const requests: string[] = []
   server.use(
@@ -39,7 +51,8 @@ export function mockTickets(path: string, tickets: TicketDto[]) {
           (!searchParams.has('status') || t.status === Number(searchParams.get('status'))) &&
           (!searchParams.has('priority') || t.priority === Number(searchParams.get('priority'))) &&
           (searchParams.get('excludeClosed') !== 'true' || t.status !== TicketStatus.Closed) &&
-          (searchParams.get('unassigned') !== 'true' || t.assignedToId === null),
+          (searchParams.get('unassigned') !== 'true' || t.assignedToId === null) &&
+          (!searchParams.has('assignedToId') || t.assignedToId === searchParams.get('assignedToId')),
       )
       const page = Number(searchParams.get('page'))
       const pageSize = Number(searchParams.get('pageSize'))

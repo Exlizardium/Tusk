@@ -1,7 +1,9 @@
 import { Box, MenuItem, TextField } from '@mui/material'
+import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { ticketPriorityLabels, ticketPriorityValues, ticketStatusLabels, ticketStatusValues } from '../api/enums'
-import { NOT_CLOSED, readTicketFilters, withFilter, type TicketFilterValues } from '../ticketFilters'
+import { assignableUsersQuery } from '../api/users'
+import { NOT_CLOSED, UNASSIGNED, readTicketFilters, withFilter, type TicketFilterValues } from '../ticketFilters'
 
 interface Option {
   value: string
@@ -14,7 +16,6 @@ const priorityOptions = ticketPriorityValues.map((value) => ({
   value: String(value),
   label: ticketPriorityLabels[value],
 }))
-const assignmentOptions = [{ value: 'true', label: 'Unassigned' }]
 
 interface TicketFiltersProps {
   defaults: TicketFilterValues
@@ -30,11 +31,29 @@ function TicketFilters({ defaults }: TicketFiltersProps) {
         defaults={defaults}
       />
       <FilterSelect name="priority" label="Priority" options={priorityOptions} defaults={defaults} />
-      {defaults.unassigned && (
-        <FilterSelect name="unassigned" label="Assigned to" options={assignmentOptions} defaults={defaults} />
-      )}
+      {'assignedTo' in defaults && <AssigneeFilter defaults={defaults} />}
     </Box>
   )
+}
+
+function AssigneeFilter({ defaults }: TicketFiltersProps) {
+  const [search] = useSearchParams()
+  const people = useQuery(assignableUsersQuery())
+  const selected = readTicketFilters(search, defaults).assignedTo
+  const names = (people.data ?? []).map(({ fullName }) => fullName)
+  const isShared = (name: string) => names.indexOf(name) !== names.lastIndexOf(name)
+  const options = [
+    { value: UNASSIGNED, label: 'Unassigned' },
+    ...(people.data ?? []).map(({ id, fullName, email }) => ({
+      value: id,
+      label: isShared(fullName) ? `${fullName} (${email})` : fullName,
+    })),
+  ]
+  if (selected && !options.some(({ value }) => value === selected)) {
+    options.push({ value: selected, label: people.isPending ? 'Loading…' : 'Unknown person' })
+  }
+
+  return <FilterSelect name="assignedTo" label="Assigned to" options={options} defaults={defaults} />
 }
 
 interface FilterSelectProps {
@@ -55,7 +74,7 @@ function FilterSelect({ name, label, options, defaults }: FilterSelectProps) {
       value={String(readTicketFilters(search, defaults)[name] ?? '')}
       onChange={(event) => setSearch(withFilter(search, name, event.target.value, defaults))}
       slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
-      sx={{ minWidth: 140 }}
+      sx={{ minWidth: 140, maxWidth: 240 }}
     >
       <MenuItem value="">All</MenuItem>
       {options.map((option) => (

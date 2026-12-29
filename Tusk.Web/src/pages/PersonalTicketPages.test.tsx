@@ -87,7 +87,7 @@ describe.each([
 
   it('ignores the queue filters, which have no control here', async () => {
     const requests = mockTickets(api, [ticket(1)])
-    renderPage(`${path}?unassigned=true&status=notClosed`)
+    renderPage(`${path}?assignedTo=unassigned&status=notClosed`)
 
     expect(await screen.findByText('1 ticket')).toBeInTheDocument()
     expect(requests).toEqual(['?page=1&pageSize=20'])

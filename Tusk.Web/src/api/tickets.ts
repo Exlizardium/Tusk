@@ -1,8 +1,9 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
-import { NOT_CLOSED, type TicketFilterValues } from '../ticketFilters'
+import { NOT_CLOSED, UNASSIGNED, type TicketFilterValues } from '../ticketFilters'
 import type { TicketSort } from '../ticketSort'
 import type {
+  AssignTicketDto,
   CloseTicketDto,
   CreateTicketDto,
   PagedResultDto,
@@ -16,12 +17,13 @@ const PAGE_SIZE = 20
 
 type TicketListParams = TicketFilterValues & { page?: number; sort?: TicketSort }
 
-function toQueryString({ page = 1, status, priority, unassigned, sort }: TicketListParams): string {
+function toQueryString({ page = 1, status, priority, assignedTo, sort }: TicketListParams): string {
   const search = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) })
   if (status === NOT_CLOSED) search.set('excludeClosed', 'true')
   else if (status !== undefined) search.set('status', String(status))
   if (priority !== undefined) search.set('priority', String(priority))
-  if (unassigned) search.set('unassigned', 'true')
+  if (assignedTo === UNASSIGNED) search.set('unassigned', 'true')
+  else if (assignedTo !== undefined) search.set('assignedToId', assignedTo)
   if (sort) search.set('sortBy', sort.column)
   if (sort?.descending) search.set('descending', 'true')
   return search.toString()
@@ -76,6 +78,7 @@ type TicketAction = { ticket: TicketDto } & (
   | { action: 'close'; body: CloseTicketDto }
   | { action: 'status'; body: UpdateTicketStatusDto }
   | { action: 'priority'; body: UpdateTicketPriorityDto }
+  | { action: 'assign'; body: AssignTicketDto }
   | { action: 'reopen' | 'take' | 'take?takeOver=true' | 'unassign'; body?: undefined }
 )
 

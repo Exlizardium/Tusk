@@ -7,11 +7,11 @@ import { queueQuery, useTicketAction } from '../api/tickets'
 import type { TicketDto } from '../api/types'
 import TicketList from '../components/TicketList'
 import { readPage } from '../paging'
-import { NOT_CLOSED, readTicketFilters, type TicketFilterValues } from '../ticketFilters'
+import { NOT_CLOSED, UNASSIGNED, readTicketFilters, type TicketFilterValues } from '../ticketFilters'
 import { ticketPath } from '../ticketPath'
 import { OLDEST_FIRST, readTicketSort } from '../ticketSort'
 
-const filterDefaults: TicketFilterValues = { status: NOT_CLOSED, unassigned: true }
+const filterDefaults: TicketFilterValues = { status: NOT_CLOSED, assignedTo: UNASSIGNED }
 
 function QueuePage() {
   const [search] = useSearchParams()
@@ -50,7 +50,7 @@ function QueuePage() {
       )}
       <TicketList
         tickets={tickets}
-        columns={filters.unassigned ? ['project', 'customer'] : ['project', 'customer', 'assignee']}
+        columns={filters.assignedTo === UNASSIGNED ? ['project', 'customer'] : ['project', 'customer', 'assignee']}
         emptyText="No tickets are waiting. Nice work!"
         filterDefaults={filterDefaults}
         defaultSort={OLDEST_FIRST}

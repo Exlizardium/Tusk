@@ -19,9 +19,15 @@ function useRefreshComments(ticketId: number) {
 }
 
 export function useCreateComment(ticketId: number) {
+  const queryClient = useQueryClient()
+  const refreshComments = useRefreshComments(ticketId)
+
   return useMutation({
     mutationFn: (comment: CreateCommentDto) => api.post<CommentDto>(commentsPath(ticketId), comment),
-    onSuccess: useRefreshComments(ticketId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['tickets'] })
+      return refreshComments()
+    },
   })
 }
 

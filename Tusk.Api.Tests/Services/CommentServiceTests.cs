@@ -92,7 +92,7 @@ namespace Tusk.Api.Tests.Services
             await using (var context = _db.CreateContext())
             {
                 created = await new CommentService(context).CreateCommentAsync(
-                    new CreateCommentDto { Message = "On it" }, agent.Id, ticket.Id);
+                    new CreateCommentDto { Message = "On it" }, agent.Id, ticket.Id, takeTicket: false);
             }
 
             Assert.NotNull(created);
@@ -112,7 +112,7 @@ namespace Tusk.Api.Tests.Services
 
             await using var context = _db.CreateContext();
             var created = await new CommentService(context).CreateCommentAsync(
-                new CreateCommentDto { Message = "Hi" }, customer.Id, ticket.Id);
+                new CreateCommentDto { Message = "Hi" }, customer.Id, ticket.Id, takeTicket: false);
 
             Assert.Null(created!.UpdatedAt);
         }
@@ -213,7 +213,7 @@ namespace Tusk.Api.Tests.Services
             await using (var context = _db.CreateContext())
             {
                 var result = await new CommentService(context).CreateCommentAsync(
-                    new CreateCommentDto { Message = "Hello?" }, user.Id, 999);
+                    new CreateCommentDto { Message = "Hello?" }, user.Id, 999, takeTicket: false);
 
                 Assert.Null(result);
             }

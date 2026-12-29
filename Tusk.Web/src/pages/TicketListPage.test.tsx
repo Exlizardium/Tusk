@@ -8,7 +8,7 @@ import { RoleType, TicketPriority, TicketStatus } from '../api/enums'
 import type { TicketDto } from '../api/types'
 import { createTestQueryClient, renderWithQueryClient } from '../test/render'
 import { API, server } from '../test/server'
-import { mockTickets as mockTicketsAt, ticket } from '../test/tickets'
+import { mockAssignableUsers, mockTickets as mockTicketsAt, ticket } from '../test/tickets'
 import TicketListPage from './TicketListPage'
 
 const mockTickets = (tickets: TicketDto[]) => mockTicketsAt('/api/projects/7/tickets', tickets)
@@ -54,6 +54,8 @@ beforeEach(() => {
     ),
   )
 })
+
+beforeEach(mockAssignableUsers)
 
 describe('TicketListPage', () => {
   it('shows the project name and the ticket details', async () => {
@@ -197,5 +199,61 @@ describe('TicketListPage filters', () => {
     renderPage('?priority=3')
 
     expect(await screen.findByText('No tickets match these filters.')).toBeInTheDocument()
+  })
+})
+
+describe('filtering by person', () => {
+  it('lets staff see the tickets of one person', async () => {
+    const requests = mockTickets([
+      ticket(1),
+      ticket(2, { assignedToId: 'a1', assignedToName: 'Adam Agent' }),
+    ])
+    renderPage()
+    await screen.findByText('2 tickets')
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Assigned to' }))
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'All',
+      'Unassigned',
+      'Adam Agent',
+      'Ann Lee',
+      'Bea Boss',
+    ])
+    await userEvent.click(screen.getByRole('option', { name: 'Adam Agent' }))
+
+    expect(await screen.findByText('1 ticket')).toBeInTheDocument()
+    expect(requests.at(-1)).toBe('?page=1&pageSize=20&assignedToId=a1')
+  })
+
+  it('adds the email when two people have the same name', async () => {
+    server.use(
+      http.get(`${API}/api/users/assignable`, () =>
+        HttpResponse.json([
+          { id: 'a1', fullName: 'Adam Agent', email: 'adam@x.test' },
+          { id: 'a2', fullName: 'Adam Agent', email: 'adam2@x.test' },
+          { id: 'b1', fullName: 'Bea Boss', email: 'bea@x.test' },
+        ]),
+      ),
+    )
+    mockTickets([ticket(1)])
+    renderPage()
+    await screen.findByText('1 ticket')
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Assigned to' }))
+
+    expect(screen.getAllByRole('option').slice(2).map((option) => option.textContent)).toEqual([
+      'Adam Agent (adam@x.test)',
+      'Adam Agent (adam2@x.test)',
+      'Bea Boss',
+    ])
+  })
+
+  it("isn't offered to customers, who can't see the list of staff", async () => {
+    const requests = mockTickets([ticket(1)])
+    renderPage('?assignedTo=a1', RoleType.Customer)
+
+    expect(await screen.findByText('1 ticket')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Assigned to' })).not.toBeInTheDocument()
+    expect(requests).toEqual(['?page=1&pageSize=20'])
   })
 })

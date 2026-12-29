@@ -4,6 +4,7 @@ using Tusk.Api.Data;
 using Tusk.Api.Dtos.Attachments;
 using Tusk.Api.Dtos.Comments;
 using Tusk.Api.Models;
+using Tusk.Api.Models.Enums;
 using Tusk.Api.Services.Interfaces;
 
 namespace Tusk.Api.Services.Implementations
@@ -73,7 +74,7 @@ namespace Tusk.Api.Services.Implementations
                 .FirstOrDefaultAsync();
         }
 
-        public async Task<CommentDto?> CreateCommentAsync(CreateCommentDto dto, string userId, int ticketId)
+        public async Task<CommentDto?> CreateCommentAsync(CreateCommentDto dto, string userId, int ticketId, bool takeTicket)
         {
             if (await _context.Tickets.AnyAsync(t => t.Id == ticketId) == false)
             {
@@ -92,10 +93,28 @@ namespace Tusk.Api.Services.Implementations
                     .ToListAsync()
             };
 
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+
             _context.Comments.Add(comment);
             await _context.SaveChangesAsync();
+            if (takeTicket)
+                await TakeTicketIfFreeAsync(ticketId, userId);
+
+            await transaction.CommitAsync();
 
             return await ProjectCommentAsync(comment.Id);
+        }
+
+        private async Task TakeTicketIfFreeAsync(int ticketId, string userId)
+        {
+            await _context.Tickets
+                .Where(t => t.Id == ticketId)
+                .Where(t => t.AssignedToId == null && t.Status != TicketStatus.Closed && t.CustomerId != userId)
+                .ExecuteUpdateAsync(ticket => ticket
+                    .SetProperty(t => t.AssignedToId, userId)
+                    .SetProperty(t => t.Status, TicketStatus.InProgress)
+                    .SetProperty(t => t.UpdatedAt, DateTime.UtcNow)
+                    .SetProperty(t => t.Version, t => t.Version + 1));
         }
 
         public async Task<CommentDto?> UpdateCommentAsync(int ticketId, int commentId, UpdateCommentDto dto)
