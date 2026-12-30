@@ -5,6 +5,10 @@ import { server } from './server'
 
 configure({ asyncUtilTimeout: 3000 })
 
+document.elementFromPoint = () => null
+Range.prototype.getClientRects = () => document.createElement('div').getClientRects()
+Range.prototype.getBoundingClientRect = () => document.createElement('div').getBoundingClientRect()
+
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 
 afterEach(() => {
