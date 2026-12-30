@@ -15,6 +15,8 @@ docker compose up -d --build
 
 Open `http://localhost:3000` and register (the confirmation email shows up at `http://localhost:8025`), or [create an admin](#creating-the-first-admin) first. Database migrations are applied automatically on startup. The API is also available directly at `http://localhost:8080`.
 
+The virus scanner needs about 1 GB of memory and up to a minute to start; until then, files can't be uploaded, but everything else works.
+
 To stop it: `docker compose down` (add `-v` to also delete the database and all uploaded files).
 
 ## Running locally for development
@@ -28,6 +30,8 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), [Node.js 24](
    ```sh
    docker compose up -d migrate mailpit
    ```
+
+   Uploaded files aren't checked for viruses in this setup. The full Docker setup does check them.
 
 2. Set the API's secrets (once). Use the same password as in `.env`:
 
@@ -121,7 +125,7 @@ Outside local development the cookie is marked `Secure`, so it needs HTTPS. Set 
 
 Tickets and projects carry a `version` number that goes up on every change. When editing a ticket's content or a project, send back the `version` you last read. If someone changed it in the meantime, you get `409 Conflict` with the current data, so nothing is silently overwritten.
 
-To attach files, upload each one first, then list the returned ids as `attachmentIds` when creating a comment or a ticket, or editing a ticket. Limits: 10 MB per file, 5 files per comment or ticket, 200 MB per person in 24 hours; images, PDF, text, Office and zip files. People who reach the 200 MB show up under **Admin > Uploads**, where an admin can double their limit for 24 hours. Uploads that are never used are deleted after a day. With Docker, files are kept in the `attachments-data` volume; with `dotnet run`, in `Tusk.Api/App_Data/attachments` (change it with `Attachments:Path`).
+To attach files, upload each one first, then list the returned ids as `attachmentIds` when creating a comment or a ticket, or editing a ticket. Limits: 10 MB per file, 5 files per comment or ticket, 200 MB per person in 24 hours; images, PDF, text, Office and zip files. People who reach the 200 MB show up under **Admin > Uploads**, where an admin can double their limit for 24 hours. Every file is checked for viruses first; an infected one is refused with `400`, and if the scanner isn't running, uploads get `503`. Uploads that are never used are deleted after a day. With Docker, files are kept in the `attachments-data` volume; with `dotnet run`, in `Tusk.Api/App_Data/attachments` (change it with `Attachments:Path`).
 
 Only one person works on a ticket at a time. `PUT .../tickets/{id}/take` assigns a free ticket to you and sets it to in progress; if someone already has it, you get `409 Conflict`. Only the person who has a ticket, or an admin, can reassign or unassign it. Admins can take it over with `take?takeOver=true`. When an agent or admin comments on a free ticket, they get it automatically, unless they reported it themselves.
 

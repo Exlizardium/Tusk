@@ -42,10 +42,12 @@ namespace Tusk.Api.Controllers
         };
 
         private readonly IAttachmentService _attachmentService;
+        private readonly IVirusScanner _virusScanner;
 
-        public AttachmentsController(IAttachmentService attachmentService)
+        public AttachmentsController(IAttachmentService attachmentService, IVirusScanner virusScanner)
         {
             _attachmentService = attachmentService;
+            _virusScanner = virusScanner;
         }
 
         private string GetUserId()
@@ -73,12 +75,27 @@ namespace Tusk.Api.Controllers
             if (file.Length > UploadLimits.MaxFileSize)
                 return BadRequest("That file is too big. Use files up to 10 MB.");
 
+            switch (await ScanAsync(file, cancellationToken))
+            {
+                case VirusScanResult.Infected:
+                    return BadRequest("This file might contain a virus, so it wasn't added.");
+                case VirusScanResult.Unavailable:
+                    return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                        "We can't check files for viruses right now. Try again in a few minutes.");
+            }
+
             var attachment = await _attachmentService.SaveAsync(fileName, contentType, file, GetUserId(), cancellationToken);
             if (attachment == null)
                 return StatusCode(StatusCodes.Status429TooManyRequests,
                     "This file would go over your daily upload limit. Try again later, or ask an admin for more space.");
 
             return CreatedAtAction(nameof(Download), new { id = attachment.Id }, attachment);
+        }
+
+        private async Task<VirusScanResult> ScanAsync(IFormFile file, CancellationToken cancellationToken)
+        {
+            await using var content = file.OpenReadStream();
+            return await _virusScanner.ScanAsync(content, cancellationToken);
         }
 
         [HttpGet("{id:guid}")]

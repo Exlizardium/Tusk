@@ -70,6 +70,12 @@ builder.Services.AddScoped<IUploadLimitService, UploadLimitService>();
 builder.Services.AddSingleton<IFileStorage, LocalFileStorage>();
 builder.Services.AddHostedService<AttachmentCleanupWorker>();
 
+builder.Services.AddOptions<VirusScanOptions>()
+    .BindConfiguration(VirusScanOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton<IVirusScanner, ClamAvScanner>();
+
 builder.Services.AddOptions<EmailOptions>()
     .BindConfiguration(EmailOptions.SectionName)
     .ValidateDataAnnotations()

@@ -25,6 +25,8 @@ namespace Tusk.Api.Tests.Infrastructure
 
         public RecordingEmailSender Emails { get; } = new();
 
+        public FakeVirusScanner VirusScanner { get; } = new();
+
         protected abstract void ConfigureDatabase(DbContextOptionsBuilder options);
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -34,6 +36,7 @@ namespace Tusk.Api.Tests.Infrastructure
 
             builder.UseSetting("Attachments:Path", AttachmentsPath);
             builder.UseSetting("App:Url", "https://tusk.test/");
+            builder.UseSetting("VirusScan:Host", "scan.invalid");
             builder.UseSetting("Email:Host", "mail.invalid");
             builder.UseSetting("Email:From", "tusk@test.local");
             builder.UseSetting("Email:RetryDelay", "00:00:00");
@@ -42,6 +45,8 @@ namespace Tusk.Api.Tests.Infrastructure
             {
                 services.RemoveAll<IEmailSender>();
                 services.AddSingleton<IEmailSender>(Emails);
+                services.RemoveAll<IVirusScanner>();
+                services.AddSingleton<IVirusScanner>(VirusScanner);
                 services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
                 services.RemoveAll<DbContextOptions<AppDbContext>>();
                 services.AddDbContext<AppDbContext>(ConfigureDatabase);

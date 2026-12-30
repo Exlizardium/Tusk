@@ -45,6 +45,7 @@ services:
       Attachments__Path: /data/attachments
       DataProtection__KeysPath: /data/keys
       App__Url: ${APP_URL:-http://localhost:3000}
+      VirusScan__Host: clamav
       Email__Host: ${EMAIL_HOST:-mailpit}
       Email__Port: ${EMAIL_PORT:-1025}
       Email__Security: ${EMAIL_SECURITY:-None}
@@ -61,6 +62,13 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  clamav:
+    image: clamav/clamav:1.5-debian-unprivileged
+    environment:
+      CLAMD_CONF_ConcurrentDatabaseReload: "no"
+    volumes:
+      - clamav-data:/var/lib/clamav
 
   mailpit:
     image: axllent/mailpit:v1.35
@@ -84,5 +92,6 @@ services:
 
 volumes:
   attachments-data:
+  clamav-data:
   keys-data:
   postgres-data:
