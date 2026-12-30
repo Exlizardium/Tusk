@@ -1,10 +1,10 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from './api/client'
 import { RoleType } from './api/enums'
 import { createApp } from './app'
@@ -48,7 +48,7 @@ function renderApp(path: string) {
     </QueryClientProvider>,
   )
   const currentUrl = () => router.state.location.pathname + router.state.location.search
-  return { queryClient, currentUrl }
+  return { queryClient, currentUrl, router }
 }
 
 async function logIn() {
@@ -174,6 +174,80 @@ describe('when logged in', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent("Can't reach the server")
     expect(currentUrl()).toBe('/my-tickets')
+  })
+})
+
+describe('on a narrow screen', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width'),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }))
+  })
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  const openMenu = async () => {
+    await userEvent.click(await screen.findByRole('button', { name: 'Open menu' }))
+    return within(await screen.findByRole('navigation', { name: 'Menu' }))
+  }
+
+  const expectMenuClosed = () =>
+    waitFor(() => expect(screen.queryByRole('navigation', { name: 'Menu' })).not.toBeInTheDocument())
+
+  it.each([
+    [RoleType.Customer, ['Projects', 'My tickets', 'Ann Lee']],
+    [RoleType.Admin, ['Projects', 'My tickets', 'Assigned', 'Queue', 'Admin', 'Ann Lee']],
+  ])('keeps the links of role %i in the menu, not in the bar', async (role, expected) => {
+    mockSession(role)
+    renderApp('/projects')
+
+    await screen.findByRole('button', { name: 'Open menu' })
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Tusk'])
+    expect(screen.queryByRole('button', { name: 'Log out' })).not.toBeInTheDocument()
+
+    const menu = await openMenu()
+    expect(menu.getAllByRole('link').map((link) => link.textContent)).toEqual(expected)
+    expect(menu.getByRole('link', { name: 'Projects' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('opens the chosen page and closes the menu', async () => {
+    mockSession(RoleType.Customer)
+    const { currentUrl } = renderApp('/projects')
+
+    await userEvent.click((await openMenu()).getByRole('link', { name: 'My tickets' }))
+
+    await expectMenuClosed()
+    expect(currentUrl()).toBe('/my-tickets')
+    expect(screen.getByRole('heading', { name: 'My tickets' })).toBeInTheDocument()
+  })
+
+  it('closes with Escape, and on the back button without opening again later', async () => {
+    mockSession(RoleType.Customer)
+    const { router } = renderApp('/projects')
+    await openMenu()
+    await userEvent.keyboard('{Escape}')
+    await expectMenuClosed()
+
+    await act(() => router.navigate('/my-tickets'))
+    await openMenu()
+    await act(() => router.navigate(-1))
+    await expectMenuClosed()
+    await act(() => router.navigate(1))
+
+    expect(await screen.findByRole('heading', { name: 'My tickets' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Menu' })).not.toBeInTheDocument()
+  })
+
+  it('logs out from the menu', async () => {
+    mockSession(RoleType.Customer)
+    const { currentUrl } = renderApp('/projects')
+
+    await userEvent.click((await openMenu()).getByRole('button', { name: 'Log out' }))
+
+    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument()
+    expect(currentUrl()).toBe('/login')
   })
 })
 
