@@ -7,6 +7,7 @@ import type {
   CloseTicketDto,
   CreateTicketDto,
   PagedResultDto,
+  TicketChangeDto,
   TicketDto,
   UpdateTicketContentDto,
   UpdateTicketPriorityDto,
@@ -67,12 +68,19 @@ export const ticketQuery = (projectId: string, ticketId: string) =>
     queryFn: ({ signal }) => api.get<TicketDto>(ticketPath(projectId, ticketId), { signal }),
   })
 
+export const ticketHistoryQuery = (projectId: string, ticketId: string) =>
+  queryOptions({
+    queryKey: ['tickets', 'history', { projectId, ticketId }],
+    queryFn: ({ signal }) => api.get<TicketChangeDto[]>(`${ticketPath(projectId, ticketId)}/history`, { signal }),
+  })
+
 function useStoreTicket() {
   const queryClient = useQueryClient()
 
   return (ticket: TicketDto) => {
     queryClient.setQueryData(ticketQuery(String(ticket.projectId), String(ticket.id)).queryKey, ticket)
     void queryClient.invalidateQueries({ queryKey: ['tickets', 'list'] })
+    void queryClient.invalidateQueries({ queryKey: ['tickets', 'history'] })
   }
 }
 

@@ -21,18 +21,7 @@ function TicketMessages({ ticketId }: { ticketId: number }) {
   }
 
   return (
-    <Box
-      sx={{
-        order: { xs: 1, md: 0 },
-        display: 'flex',
-        flexDirection: 'column',
-        flex: { md: '1 1 0' },
-        height: { xs: '75dvh', md: 'auto' },
-        minHeight: 0,
-        borderTop: 1,
-        borderColor: 'divider',
-      }}
-    >
+    <>
       <Box
         ref={scrollArea}
         sx={{ flex: '1 1 0', minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column-reverse' }}
@@ -71,7 +60,7 @@ function TicketMessages({ ticketId }: { ticketId: number }) {
         )}
       </Box>
       <MessageForm label="Write a message" acceptsFiles onSubmit={send} />
-    </Box>
+    </>
   )
 }
 

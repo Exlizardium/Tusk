@@ -13,6 +13,7 @@ namespace Tusk.Api.Data
         public DbSet<Ticket> Tickets { get; set; } = null!;
         public DbSet<Comment> Comments { get; set; } = null!;
         public DbSet<Project> Projects { get; set; } = null!;
+        public DbSet<TicketChange> TicketChanges { get; set; } = null!;
         public DbSet<Attachment> Attachments { get; set; } = null!;
 
         public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -116,6 +117,19 @@ namespace Tusk.Api.Data
 
                 entity.Property(c => c.CreatedAt)
                     .IsRequired();
+
+                entity.HasOne(c => c.User)
+                    .WithMany()
+                    .HasForeignKey(c => c.UserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            builder.Entity<TicketChange>(entity =>
+            {
+                entity.HasOne(c => c.Ticket)
+                    .WithMany(t => t.Changes)
+                    .HasForeignKey(c => c.TicketId)
+                    .OnDelete(DeleteBehavior.Cascade);
 
                 entity.HasOne(c => c.User)
                     .WithMany()

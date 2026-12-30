@@ -105,14 +105,14 @@ namespace Tusk.Api.Tests.Services
                 var result = operation switch
                 {
                     "get" => await service.GetTicketByIdAsync(wrongProjectId, ticket.Id),
-                    "content" => await service.UpdateTicketContentAsync(wrongProjectId, ticket.Id, "editor", new UpdateTicketContentDto { Title = "Hijacked", Version = 1 }),
-                    "status" => await service.UpdateTicketStatusAsync(wrongProjectId, ticket.Id, new UpdateTicketStatusDto { Status = TicketStatus.Closed }),
-                    "priority" => await service.UpdateTicketPriorityAsync(wrongProjectId, ticket.Id, new UpdateTicketPriorityDto { Priority = TicketPriority.Critical }),
-                    "assign" => await service.AssignTicketAsync(wrongProjectId, ticket.Id, 1, new AssignTicketDto { AssignedToId = customer.Id }),
+                    "content" => await service.UpdateTicketContentAsync(wrongProjectId, ticket.Id, customer.Id, new UpdateTicketContentDto { Title = "Hijacked", Version = 1 }),
+                    "status" => await service.UpdateTicketStatusAsync(wrongProjectId, ticket.Id, customer.Id, new UpdateTicketStatusDto { Status = TicketStatus.Closed }),
+                    "priority" => await service.UpdateTicketPriorityAsync(wrongProjectId, ticket.Id, customer.Id, new UpdateTicketPriorityDto { Priority = TicketPriority.Critical }),
+                    "assign" => await service.AssignTicketAsync(wrongProjectId, ticket.Id, 1, customer.Id, new AssignTicketDto { AssignedToId = customer.Id }),
                     "take" => await service.TakeTicketAsync(wrongProjectId, ticket.Id, 1, customer.Id),
-                    "unassign" => await service.UnassignTicketAsync(wrongProjectId, ticket.Id, 1),
+                    "unassign" => await service.UnassignTicketAsync(wrongProjectId, ticket.Id, 1, customer.Id),
                     "close" => await service.CloseTicketAsync(wrongProjectId, ticket.Id, agent.Id, new CloseTicketDto { Reason = TicketCloseReason.Fixed }),
-                    "reopen" => await service.ReopenTicketAsync(wrongProjectId, ticket.Id),
+                    "reopen" => await service.ReopenTicketAsync(wrongProjectId, ticket.Id, customer.Id),
                     _ => throw new ArgumentOutOfRangeException(nameof(operation))
                 };
 
@@ -175,7 +175,7 @@ namespace Tusk.Api.Tests.Services
             TicketDto? returned;
             await using (var context = _db.CreateContext())
             {
-                returned = await new TicketService(context, new NoLiveUpdates()).ReopenTicketAsync(project.Id, ticket.Id);
+                returned = await new TicketService(context, new NoLiveUpdates()).ReopenTicketAsync(project.Id, ticket.Id, customer.Id);
             }
 
             var saved = await ReloadTicketAsync(ticket.Id);
@@ -220,7 +220,7 @@ namespace Tusk.Api.Tests.Services
             await using (var context = _db.CreateContext())
             {
                 await new TicketService(context, new NoLiveUpdates()).UpdateTicketContentAsync(
-                    project.Id, ticket.Id, "editor", new UpdateTicketContentDto { Title = "Edited", Description = "More detail", Version = 1 });
+                    project.Id, ticket.Id, customer.Id, new UpdateTicketContentDto { Title = "Edited", Description = "More detail", Version = 1 });
             }
 
             var saved = await ReloadTicketAsync(ticket.Id);
@@ -244,7 +244,7 @@ namespace Tusk.Api.Tests.Services
             await using (var context = _db.CreateContext())
             {
                 await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => new TicketService(context, new NoLiveUpdates()).UpdateTicketContentAsync(
-                    project.Id, ticket.Id, "editor", new UpdateTicketContentDto { Title = "Stale edit", Version = 1 }));
+                    project.Id, ticket.Id, customer.Id, new UpdateTicketContentDto { Title = "Stale edit", Version = 1 }));
             }
 
             var saved = await ReloadTicketAsync(ticket.Id);
@@ -262,7 +262,7 @@ namespace Tusk.Api.Tests.Services
             await using (var context = _db.CreateContext())
             {
                 await new TicketService(context, new NoLiveUpdates()).UpdateTicketStatusAsync(
-                    project.Id, ticket.Id, new UpdateTicketStatusDto { Status = TicketStatus.InProgress });
+                    project.Id, ticket.Id, customer.Id, new UpdateTicketStatusDto { Status = TicketStatus.InProgress });
             }
 
             Assert.Equal(TicketStatus.InProgress, (await ReloadTicketAsync(ticket.Id)).Status);
@@ -278,7 +278,7 @@ namespace Tusk.Api.Tests.Services
             await using (var context = _db.CreateContext())
             {
                 await new TicketService(context, new NoLiveUpdates()).UpdateTicketPriorityAsync(
-                    project.Id, ticket.Id, new UpdateTicketPriorityDto { Priority = TicketPriority.Critical });
+                    project.Id, ticket.Id, customer.Id, new UpdateTicketPriorityDto { Priority = TicketPriority.Critical });
             }
 
             Assert.Equal(TicketPriority.Critical, (await ReloadTicketAsync(ticket.Id)).Priority);
@@ -300,9 +300,9 @@ namespace Tusk.Api.Tests.Services
                 var service = new TicketService(context, new NoLiveUpdates());
                 _ = operation switch
                 {
-                    "content" => await service.UpdateTicketContentAsync(project.Id, ticket.Id, "editor", new UpdateTicketContentDto { Title = "Edited", Version = 1 }),
-                    "status" => await service.UpdateTicketStatusAsync(project.Id, ticket.Id, new UpdateTicketStatusDto { Status = TicketStatus.InProgress }),
-                    "priority" => await service.UpdateTicketPriorityAsync(project.Id, ticket.Id, new UpdateTicketPriorityDto { Priority = TicketPriority.High }),
+                    "content" => await service.UpdateTicketContentAsync(project.Id, ticket.Id, customer.Id, new UpdateTicketContentDto { Title = "Edited", Version = 1 }),
+                    "status" => await service.UpdateTicketStatusAsync(project.Id, ticket.Id, customer.Id, new UpdateTicketStatusDto { Status = TicketStatus.InProgress }),
+                    "priority" => await service.UpdateTicketPriorityAsync(project.Id, ticket.Id, customer.Id, new UpdateTicketPriorityDto { Priority = TicketPriority.High }),
                     _ => throw new ArgumentOutOfRangeException(nameof(operation))
                 };
             }
@@ -323,7 +323,7 @@ namespace Tusk.Api.Tests.Services
             await using (var context = _db.CreateContext())
             {
                 updated = await new TicketService(context, new NoLiveUpdates()).UpdateTicketStatusAsync(
-                    project.Id, ticket.Id, new UpdateTicketStatusDto { Status = TicketStatus.InProgress });
+                    project.Id, ticket.Id, customer.Id, new UpdateTicketStatusDto { Status = TicketStatus.InProgress });
             }
 
             await using var verify = _db.CreateContext();
@@ -357,7 +357,7 @@ namespace Tusk.Api.Tests.Services
             await using (var context = _db.CreateContext())
             {
                 await new TicketService(context, new NoLiveUpdates()).AssignTicketAsync(
-                    project.Id, ticket.Id, 1, new AssignTicketDto { AssignedToId = agent.Id });
+                    project.Id, ticket.Id, 1, customer.Id, new AssignTicketDto { AssignedToId = agent.Id });
             }
 
             var saved = await ReloadTicketAsync(ticket.Id);
@@ -405,9 +405,9 @@ namespace Tusk.Api.Tests.Services
                 var service = new TicketService(context, new NoLiveUpdates());
                 await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => operation switch
                 {
-                    "assign" => service.AssignTicketAsync(project.Id, ticket.Id, ticket.Version, new AssignTicketDto { AssignedToId = second.Id }),
+                    "assign" => service.AssignTicketAsync(project.Id, ticket.Id, ticket.Version, customer.Id, new AssignTicketDto { AssignedToId = second.Id }),
                     "take" => service.TakeTicketAsync(project.Id, ticket.Id, ticket.Version, second.Id),
-                    "unassign" => service.UnassignTicketAsync(project.Id, ticket.Id, ticket.Version),
+                    "unassign" => service.UnassignTicketAsync(project.Id, ticket.Id, ticket.Version, customer.Id),
                     _ => throw new ArgumentOutOfRangeException(nameof(operation))
                 });
             }
@@ -425,7 +425,7 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                await new TicketService(context, new NoLiveUpdates()).UnassignTicketAsync(project.Id, ticket.Id, 1);
+                await new TicketService(context, new NoLiveUpdates()).UnassignTicketAsync(project.Id, ticket.Id, 1, customer.Id);
             }
 
             var saved = await ReloadTicketAsync(ticket.Id);

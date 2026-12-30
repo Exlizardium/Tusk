@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { currentUserQuery } from './api/auth'
 import { commentsQuery } from './api/comments'
 import { projectsQuery } from './api/projects'
-import { projectTicketCountQuery, queueQuery, ticketQuery } from './api/tickets'
+import { projectTicketCountQuery, queueQuery, ticketHistoryQuery, ticketQuery } from './api/tickets'
 import { RECONNECT_DELAY, RETRY_DELAY, startLiveUpdates } from './live'
 import { FakeConnection } from './test/live'
 import { createTestQueryClient } from './test/render'
@@ -15,6 +15,8 @@ const keys = {
   count: projectTicketCountQuery('1').queryKey,
   ticket7: ticketQuery('1', '7').queryKey,
   ticket8: ticketQuery('1', '8').queryKey,
+  history7: ticketHistoryQuery('1', '7').queryKey,
+  history8: ticketHistoryQuery('1', '8').queryKey,
   comments7: commentsQuery(7).queryKey,
   comments8: commentsQuery(8).queryKey,
 } satisfies Record<string, QueryKey>
@@ -71,9 +73,9 @@ describe('live updates', () => {
   })
 
   it.each([
-    ['TicketChanged', [7], ['queue', 'count', 'ticket7']],
+    ['TicketChanged', [7], ['queue', 'count', 'ticket7', 'history7']],
     ['CommentsChanged', [7], ['comments7']],
-    ['ProjectsChanged', [], ['projects', 'queue', 'count', 'ticket7', 'ticket8', 'comments7', 'comments8']],
+    ['ProjectsChanged', [], everything.filter((name) => name !== 'me')],
   ])('reloads only what %s is about', async (name, args, expected) => {
     await connect()
 

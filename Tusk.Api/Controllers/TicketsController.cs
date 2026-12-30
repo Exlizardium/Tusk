@@ -72,6 +72,14 @@ namespace Tusk.Api.Controllers
             return Ok(ticket);
         }
 
+        [Authorize(Roles = "Agent,Admin")]
+        [HttpGet("{id}/history")]
+        public async Task<IActionResult> GetHistory(int projectId, int id)
+        {
+            var history = await _ticketService.GetTicketHistoryAsync(projectId, id);
+            return history == null ? NotFound() : Ok(history);
+        }
+
         [Authorize]
         [HttpPost]
         public async Task<IActionResult> Create(int projectId, [FromBody] CreateTicketDto dto)
@@ -133,7 +141,7 @@ namespace Tusk.Api.Controllers
             if (existing.Status == TicketStatus.Closed)
                 return Conflict("Reopen the ticket before changing its status.");
 
-            var updatedTicket = await _ticketService.UpdateTicketStatusAsync(projectId, id, dto);
+            var updatedTicket = await _ticketService.UpdateTicketStatusAsync(projectId, id, userId, dto);
             if (updatedTicket == null)
                 return NotFound();
             return Ok(updatedTicket);
@@ -179,7 +187,7 @@ namespace Tusk.Api.Controllers
             if (existing.Status != TicketStatus.Closed)
                 return Conflict("This ticket isn't closed.");
 
-            var reopenedTicket = await _ticketService.ReopenTicketAsync(projectId, id);
+            var reopenedTicket = await _ticketService.ReopenTicketAsync(projectId, id, userId);
             if (reopenedTicket == null)
                 return NotFound();
             return Ok(reopenedTicket);
@@ -193,7 +201,7 @@ namespace Tusk.Api.Controllers
             if (userId == null)
                 return Unauthorized();
 
-            var updatedTicket = await _ticketService.UpdateTicketPriorityAsync(projectId, id, dto);
+            var updatedTicket = await _ticketService.UpdateTicketPriorityAsync(projectId, id, userId, dto);
             if (updatedTicket == null)
                 return NotFound();
             return Ok(updatedTicket);
@@ -223,7 +231,7 @@ namespace Tusk.Api.Controllers
             if (existing.Status == TicketStatus.Closed)
                 return Conflict("This ticket is closed. Reopen it first.");
 
-            var updatedTicket = await _ticketService.AssignTicketAsync(projectId, id, existing.Version, dto);
+            var updatedTicket = await _ticketService.AssignTicketAsync(projectId, id, existing.Version, userId, dto);
             if (updatedTicket == null)
                 return NotFound();
 
@@ -271,7 +279,7 @@ namespace Tusk.Api.Controllers
             if (IsHeldBySomeoneElse(existing, userId) && !User.IsInRole("Admin"))
                 return Conflict($"{existing.AssignedToName} has this ticket. Only they or an admin can hand it over.");
 
-            var updatedTicket = await _ticketService.UnassignTicketAsync(projectId, id, existing.Version);
+            var updatedTicket = await _ticketService.UnassignTicketAsync(projectId, id, existing.Version, userId);
             if (updatedTicket == null)
                 return NotFound();
 

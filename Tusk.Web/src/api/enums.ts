@@ -29,6 +29,18 @@ export const TicketCloseReason = {
 } as const
 export type TicketCloseReason = (typeof TicketCloseReason)[keyof typeof TicketCloseReason]
 
+export const TicketChangeType = {
+  Title: 0,
+  Description: 1,
+  Files: 2,
+  Status: 3,
+  Priority: 4,
+  Assignee: 5,
+  Closed: 6,
+  Reopened: 7,
+} as const
+export type TicketChangeType = (typeof TicketChangeType)[keyof typeof TicketChangeType]
+
 export const ColorTheme = {
   CaveWall: 0,
   MammothFur: 1,

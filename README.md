@@ -114,6 +114,7 @@ Outside local development the cookie is marked `Secure`, so it needs HTTPS. Set 
 | Your profile | `GET /api/profile`, `PUT /api/profile/name`, `PUT /api/profile/password`, `POST /api/profile/email` |
 | Projects | `/api/projects` |
 | Tickets | `/api/projects/{projectId}/tickets` |
+| Ticket history | `GET /api/projects/{projectId}/tickets/{id}/history` (who changed what and when, staff only) |
 | My tickets | `GET /api/tickets/mine`, `GET /api/tickets/assigned` |
 | Staff queue | `GET /api/tickets` (all projects, oldest first; `?unassigned=true` for tickets nobody has taken, `?excludeClosed=true` to leave out closed ones) |
 | Sorting, all ticket lists | `?sortBy=priority&descending=true`; columns: `title`, `status`, `priority`, `project`, `customer`, `assignedTo`, `created` |

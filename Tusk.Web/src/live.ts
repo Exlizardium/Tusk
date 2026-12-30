@@ -24,9 +24,15 @@ export function startLiveUpdates(queryClient: QueryClient): () => void {
     const { HubConnectionBuilder, LogLevel } = await import('@microsoft/signalr')
     const created = new HubConnectionBuilder().withUrl(`${API_URL}/api/live`).configureLogging(LogLevel.None).build()
 
-    created.on('TicketChanged', (ticketId: number) =>
-      refresh(['tickets', 'list'], ['tickets', 'count'], ['tickets', 'detail', { ticketId: String(ticketId) }]),
-    )
+    created.on('TicketChanged', (id: number) => {
+      const ticketId = String(id)
+      refresh(
+        ['tickets', 'list'],
+        ['tickets', 'count'],
+        ['tickets', 'detail', { ticketId }],
+        ['tickets', 'history', { ticketId }],
+      )
+    })
     created.on('CommentsChanged', (ticketId: number) => refresh(['comments', 'list', { ticketId }]))
     created.on('ProjectsChanged', () => refresh(['projects'], ['tickets'], ['comments']))
     created.on('RoleChanged', () => {

@@ -2,6 +2,7 @@ import type {
   ColorMode,
   ColorTheme,
   RoleType,
+  TicketChangeType,
   TicketCloseReason,
   TicketPriority,
   TicketSortColumn,
@@ -163,6 +164,18 @@ export interface TicketDto {
   projectId: number
   projectName: string
   attachments: AttachmentDto[]
+}
+
+export interface TicketChangeDto {
+  id: number
+  type: TicketChangeType
+  createdAt: IsoDateString
+  userId: string
+  userName: string
+  from: string | null
+  fromName: string | null
+  to: string | null
+  toName: string | null
 }
 
 export interface CreateTicketDto {

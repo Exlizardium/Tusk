@@ -1,4 +1,5 @@
 ﻿using System.Data;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -118,6 +119,11 @@ namespace Tusk.Api.Controllers
                     .SetProperty(t => t.AssignedToId, (string?)null)
                     .SetProperty(t => t.UpdatedAt, DateTime.UtcNow)
                     .SetProperty(t => t.Version, t => t.Version + 1));
+
+            var changedById = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+            _context.TicketChanges.AddRange(tickets.Select(t =>
+                TicketChange.Create(t.Id, changedById, TicketChangeType.Assignee, userId, null)));
+            await _context.SaveChangesAsync();
 
             return tickets;
         }

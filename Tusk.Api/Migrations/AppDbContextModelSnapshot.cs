@@ -413,6 +413,42 @@ namespace Tusk.Api.Migrations
                     b.ToTable("Tickets");
                 });
 
+            modelBuilder.Entity("Tusk.Api.Models.TicketChange", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("From")
+                        .HasColumnType("text");
+
+                    b.Property<int>("TicketId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("To")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TicketId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("TicketChanges");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -552,6 +588,25 @@ namespace Tusk.Api.Migrations
                     b.Navigation("Project");
                 });
 
+            modelBuilder.Entity("Tusk.Api.Models.TicketChange", b =>
+                {
+                    b.HasOne("Tusk.Api.Models.Ticket", "Ticket")
+                        .WithMany("Changes")
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Tusk.Api.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Ticket");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Tusk.Api.Models.Comment", b =>
                 {
                     b.Navigation("Attachments");
@@ -565,6 +620,8 @@ namespace Tusk.Api.Migrations
             modelBuilder.Entity("Tusk.Api.Models.Ticket", b =>
                 {
                     b.Navigation("Attachments");
+
+                    b.Navigation("Changes");
 
                     b.Navigation("Comments");
                 });

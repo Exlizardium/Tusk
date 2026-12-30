@@ -118,11 +118,22 @@ namespace Tusk.Api.Services.Implementations
                 .Where(t => t.AssignedToId == null && t.Status != TicketStatus.Closed && t.CustomerId != userId)
                 .ExecuteUpdateAsync(ticket => ticket
                     .SetProperty(t => t.AssignedToId, userId)
-                    .SetProperty(t => t.Status, TicketStatus.InProgress)
                     .SetProperty(t => t.UpdatedAt, DateTime.UtcNow)
                     .SetProperty(t => t.Version, t => t.Version + 1));
 
-            return taken > 0;
+            if (taken == 0) return false;
+
+            _context.TicketChanges.Add(TicketChange.Create(ticketId, userId, TicketChangeType.Assignee, null, userId));
+
+            var started = await _context.Tickets
+                .Where(t => t.Id == ticketId && t.Status == TicketStatus.Open)
+                .ExecuteUpdateAsync(ticket => ticket.SetProperty(t => t.Status, TicketStatus.InProgress));
+            if (started > 0)
+                _context.TicketChanges.Add(
+                    TicketChange.Create(ticketId, userId, TicketChangeType.Status, TicketStatus.Open, TicketStatus.InProgress));
+
+            await _context.SaveChangesAsync();
+            return true;
         }
 
         public async Task<CommentDto?> UpdateCommentAsync(int ticketId, int commentId, UpdateCommentDto dto)

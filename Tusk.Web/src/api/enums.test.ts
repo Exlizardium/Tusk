@@ -3,6 +3,7 @@ import {
   ColorMode,
   ColorTheme,
   RoleType,
+  TicketChangeType,
   TicketCloseReason,
   TicketPriority,
   TicketStatus,
@@ -27,6 +28,19 @@ describe('enum wire values match the backend', () => {
 
   it('TicketCloseReason', () => {
     expect(TicketCloseReason).toEqual({ Fixed: 0, Duplicate: 1, WontFix: 2, CannotReproduce: 3, NoResponse: 4 })
+  })
+
+  it('TicketChangeType', () => {
+    expect(TicketChangeType).toEqual({
+      Title: 0,
+      Description: 1,
+      Files: 2,
+      Status: 3,
+      Priority: 4,
+      Assignee: 5,
+      Closed: 6,
+      Reopened: 7,
+    })
   })
 
   it('ColorTheme and ColorMode', () => {

@@ -18,8 +18,8 @@ import MessagePage from '../components/MessagePage'
 import PageContainer from '../components/PageContainer'
 import ReleaseTicket from '../components/ReleaseTicket'
 import SidePanel from '../components/SidePanel'
+import TicketActivity from '../components/TicketActivity'
 import TicketDetails from '../components/TicketDetails'
-import TicketMessages from '../components/TicketMessages'
 import UnsavedChangesGuard from '../components/UnsavedChangesGuard'
 
 const hasStatus = (error: unknown, status: number) => error instanceof ApiError && error.status === status
@@ -51,7 +51,7 @@ function Ticket({ projectId, ticketId }: { projectId: string; ticketId: string }
     )
   }
 
-  const { id, title, description, customerId, attachments } = ticket.data
+  const { title, description, customerId, attachments } = ticket.data
   const isStaff = hasRole(user, RoleType.Agent)
   const canEdit = user?.id === customerId || isStaff
 
@@ -95,7 +95,7 @@ function Ticket({ projectId, ticketId }: { projectId: string; ticketId: string }
             )}
           </Box>
         )}
-        <TicketMessages ticketId={id} />
+        <TicketActivity ticket={ticket.data} showHistory={isStaff} />
       </SidePanel>
     </UnsavedChangesGuard>
   )
