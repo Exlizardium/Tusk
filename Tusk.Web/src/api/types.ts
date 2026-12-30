@@ -46,6 +46,33 @@ export interface ResetPasswordDto {
   password: string
 }
 
+export interface ConfirmNewEmailDto {
+  userId: string
+  email: string
+  token: string
+}
+
+export interface ProfileDto {
+  firstName: string
+  lastName: string
+  email: string
+}
+
+export interface UpdateNameDto {
+  firstName: string
+  lastName: string
+}
+
+export interface ChangePasswordDto {
+  currentPassword: string
+  newPassword: string
+}
+
+export interface ChangeEmailDto {
+  email: string
+  currentPassword: string
+}
+
 export interface AuthResponseDto {
   token: string
   expiration: IsoDateString

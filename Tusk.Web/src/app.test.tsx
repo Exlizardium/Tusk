@@ -129,7 +129,7 @@ describe('when logged in', () => {
     await screen.findByText('Ann Lee')
 
     const links = screen.getAllByRole('link').map((link) => link.textContent)
-    expect(links).toEqual(['Tusk', ...expected])
+    expect(links).toEqual(['Tusk', ...expected, 'Ann Lee'])
   })
 
   it.each([

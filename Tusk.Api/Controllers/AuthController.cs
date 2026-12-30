@@ -1,13 +1,9 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.IdentityModel.Tokens;
-using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using System.Text;
 using Tusk.Api.Dtos.Admin;
 using Tusk.Api.Dtos.Auth;
-using Tusk.Api.Middleware;
 using Tusk.Api.Models;
 using Tusk.Api.Models.Enums;
 using Tusk.Api.Services.Interfaces;
@@ -18,34 +14,21 @@ namespace Tusk.Api.Controllers
     [ApiController]
     public class AuthController : ControllerBase
     {
-        public const string AuthCookieName = "tusk_auth";
-
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
-        private readonly IConfiguration _configuration;
+        private readonly ISessionService _sessions;
         private readonly IAccountEmailService _accountEmails;
-        public AuthController(UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager, IConfiguration configuration, IAccountEmailService accountEmails)
+        public AuthController(UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager, ISessionService sessions, IAccountEmailService accountEmails)
         {
             _userManager = userManager;
             _signInManager = signInManager;
-            _configuration = configuration;
+            _sessions = sessions;
             _accountEmails = accountEmails;
         }
 
         private string? GetUserId()
         {
             return User.FindFirstValue(ClaimTypes.NameIdentifier);
-        }
-
-        private CookieOptions CreateAuthCookieOptions()
-        {
-            return new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = _configuration.GetValue("Jwt:SecureCookie", true),
-                SameSite = SameSiteMode.Strict,
-                Path = "/"
-            };
         }
 
         [HttpPost("register")]
@@ -139,6 +122,26 @@ namespace Tusk.Api.Controllers
                 : BadRequest(brokenLink);
         }
 
+        [HttpPost("confirm-new-email")]
+        public async Task<IActionResult> ConfirmNewEmail([FromBody] ConfirmNewEmailDto dto)
+        {
+            var user = await _userManager.FindByIdAsync(dto.UserId);
+            var oldEmail = user?.Email;
+
+            if (user != null)
+                user.UserName = dto.Email;
+
+            if (user == null || !(await _userManager.ChangeEmailAsync(user, dto.Email, dto.Token)).Succeeded)
+                return BadRequest("This link was already used or has expired.");
+
+            _accountEmails.SendEmailChangedNotice(oldEmail!, dto.Email);
+
+            if (GetUserId() == user.Id)
+                await _sessions.StartAsync(Response, user);
+
+            return NoContent();
+        }
+
         private ObjectResult EmailJustSent() =>
             StatusCode(StatusCodes.Status429TooManyRequests, "We've just sent you an email. Give it a minute, and check your spam folder too.");
 
@@ -161,19 +164,13 @@ namespace Tusk.Api.Controllers
             if (!user.EmailConfirmed)
                 return StatusCode(StatusCodes.Status403Forbidden, "Confirm your email before you log in.");
 
-            var token = await GenerateJwtTokenAsync(user);
-
-            var cookieOptions = CreateAuthCookieOptions();
-            cookieOptions.Expires = token.Expiration;
-            Response.Cookies.Append(AuthCookieName, token.Token, cookieOptions);
-
-            return Ok(token);
+            return Ok(await _sessions.StartAsync(Response, user));
         }
 
         [HttpPost("logout")]
         public IActionResult Logout()
         {
-            Response.Cookies.Delete(AuthCookieName, CreateAuthCookieOptions());
+            _sessions.End(Response);
 
             return NoContent();
         }
@@ -196,44 +193,6 @@ namespace Tusk.Api.Controllers
                 Email = user.Email!,
                 Role = roles.Count > 0 ? roles.Select(Enum.Parse<RoleType>).Max() : null
             });
-        }
-
-        private async Task<AuthResponseDto> GenerateJwtTokenAsync(ApplicationUser user)
-        {
-            var roles = await _userManager.GetRolesAsync(user);
-
-            var claims = new List<Claim>
-            {
-                new Claim(ClaimTypes.NameIdentifier, user.Id),
-                new Claim(ClaimTypes.Email, user.Email!),
-                new Claim(SessionValidator.SecurityStampClaim, user.SecurityStamp!)
-            };
-
-            foreach (var role in roles)
-            {
-                claims.Add(new Claim(ClaimTypes.Role, role));
-            }
-
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
-            var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-
-            var expires = DateTime.UtcNow.AddMinutes(
-                Convert.ToDouble(_configuration["Jwt:ExpiresMinutes"])
-            );
-
-            var token = new JwtSecurityToken(
-                issuer: _configuration["Jwt:Issuer"],
-                audience: _configuration["Jwt:Audience"],
-                claims: claims,
-                expires: expires,
-                signingCredentials: creds
-            );
-
-            return new AuthResponseDto
-            {
-                Token = new JwtSecurityTokenHandler().WriteToken(token),
-                Expiration = expires
-            };
         }
     }
 }

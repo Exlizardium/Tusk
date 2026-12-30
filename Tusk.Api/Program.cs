@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Tusk.Api.Controllers;
 using Tusk.Api.Data;
 using Tusk.Api.Middleware;
 using Tusk.Api.Models;
@@ -82,6 +81,7 @@ builder.Services.AddOptions<AppOptions>()
     .ValidateOnStart();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IAccountEmailService, AccountEmailService>();
+builder.Services.AddScoped<ISessionService, SessionService>();
 
 builder.Services.AddHealthChecks();
 
@@ -115,7 +115,7 @@ builder.Services.AddAuthentication(options =>
         {
             if (!context.Request.Headers.ContainsKey("Authorization"))
             {
-                context.Token = context.Request.Cookies[AuthController.AuthCookieName];
+                context.Token = context.Request.Cookies[SessionService.CookieName];
             }
 
             return Task.CompletedTask;

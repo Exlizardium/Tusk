@@ -71,6 +71,39 @@ namespace Tusk.Api.Services.Implementations
                 """));
         }
 
+        public async Task SendEmailChangeAsync(ApplicationUser user, string newEmail)
+        {
+            var token = await _userManager.GenerateChangeEmailTokenAsync(user, newEmail);
+            var link = $"{CreateLink("confirm-new-email", user, token)}&email={Uri.EscapeDataString(newEmail)}";
+
+            _emailQueue.Enqueue(new EmailMessage(
+                newEmail,
+                "Confirm your new email for Tusk",
+                $"""
+                Hi,
+
+                Open this link to use this address for your Tusk account:
+
+                {link}
+
+                The link works for 24 hours. Until you open it, your old email stays in use. If you didn't ask for this, you can ignore this email.
+                """));
+        }
+
+        public void SendEmailChangedNotice(string oldEmail, string newEmail)
+        {
+            _emailQueue.Enqueue(new EmailMessage(
+                oldEmail,
+                "Your Tusk email was changed",
+                $"""
+                Hi,
+
+                The email of your Tusk account was changed to {newEmail}. This address no longer works for logging in.
+
+                If this wasn't you, contact an administrator of Tusk right away.
+                """));
+        }
+
         private string CreateLink(string page, ApplicationUser user, string token) =>
             $"{_appUrl}/{page}#userId={Uri.EscapeDataString(user.Id)}&token={Uri.EscapeDataString(token)}";
     }

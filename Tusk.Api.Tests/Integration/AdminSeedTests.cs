@@ -68,6 +68,17 @@ namespace Tusk.Api.Tests.Integration
         }
 
         [Fact]
+        public async Task Startup_DoesNotCreateASecondAdmin_WhenTheAdminUsesAnotherEmail()
+        {
+            var admin = await _factory.AddUserAsync("Admin");
+
+            using var app = WithAdminConfig(AdminEmail, TuskApiFactory.Password);
+            _ = app.Services;
+
+            Assert.Equal([admin.Email], await _factory.QueryAsync(db => db.Users.Select(user => user.Email).ToListAsync()));
+        }
+
+        [Fact]
         public async Task Startup_DoesNotPromote_ExistingNonAdminUser()
         {
             var customer = await _factory.AddUserAsync("Customer");

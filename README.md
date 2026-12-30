@@ -92,21 +92,22 @@ dotnet user-secrets set "Admin:Email" "admin@example.com" --project Tusk.Api
 dotnet user-secrets set "Admin:Password" "<password>" --project Tusk.Api
 ```
 
-On startup the API creates that account with the Admin role; it then logs in like any other user. Good to know:
+If there is no admin yet, the API creates that account with the Admin role on startup; it then logs in like any other user. Good to know:
 
 - It only creates the account if the email isn't taken. An existing user with that email is **not** promoted (a warning is logged), so pick an email nobody has registered with.
-- Changing the password later in config does nothing; the account already exists.
+- Once there is an admin, these settings do nothing. Admins change their own email and password on their profile page.
 - If the password doesn't meet the rules, or only one of the two is set, the API refuses to start and says why.
 
 ## API overview
 
-Login returns a token and also sets it as an `httpOnly` cookie. All endpoints except register, confirming the email, resetting the password, login and logout need that cookie or a `Authorization: Bearer <token>` header. If a request has both, the header is used.
+Login returns a token and also sets it as an `httpOnly` cookie. All endpoints except register, confirming the email, resetting the password, confirming a new email, login and logout need that cookie or a `Authorization: Bearer <token>` header. If a request has both, the header is used.
 
 Outside local development the cookie is marked `Secure`, so it needs HTTPS. Set `Jwt__SecureCookie=false` to run over plain HTTP.
 
 | Area | Endpoints |
 |---|---|
-| Auth | `POST /api/auth/register`, `POST /api/auth/confirm-email`, `POST /api/auth/resend-confirmation`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` |
+| Auth | `POST /api/auth/register`, `POST /api/auth/confirm-email`, `POST /api/auth/resend-confirmation`, `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`, `POST /api/auth/confirm-new-email`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` |
+| Your profile | `GET /api/profile`, `PUT /api/profile/name`, `PUT /api/profile/password`, `POST /api/profile/email` |
 | Projects | `/api/projects` |
 | Tickets | `/api/projects/{projectId}/tickets` |
 | My tickets | `GET /api/tickets/mine`, `GET /api/tickets/assigned` |

@@ -5,11 +5,10 @@ import { useRegister } from '../api/auth'
 import { showApiError } from '../api/formErrors'
 import type { RegisterDto } from '../api/types'
 import CheckEmail from '../components/CheckEmail'
-import NewPasswordFields, { type NewPasswordForm } from '../components/NewPasswordFields'
+import NameFields from '../components/NameFields'
+import NewPasswordFields,{ type NewPasswordForm } from '../components/NewPasswordFields'
 
 type RegisterForm = RegisterDto & NewPasswordForm
-
-const nameLength = { value: 100, message: 'Use at most 100 characters.' }
 
 function RegisterPage() {
   const navigate = useNavigate()
@@ -46,20 +45,7 @@ function RegisterPage() {
       </Typography>
       <Stack component="form" noValidate onSubmit={onSubmit} spacing={2} sx={{ mb: 2 }}>
         {errors.root && <Alert severity="error">{errors.root.message}</Alert>}
-        <TextField
-          {...register('firstName', { required: 'Enter your first name.', maxLength: nameLength })}
-          label="First name"
-          autoComplete="given-name"
-          error={!!errors.firstName}
-          helperText={errors.firstName?.message}
-        />
-        <TextField
-          {...register('lastName', { required: 'Enter your last name.', maxLength: nameLength })}
-          label="Last name"
-          autoComplete="family-name"
-          error={!!errors.lastName}
-          helperText={errors.lastName?.message}
-        />
+        <NameFields />
         <TextField
           {...register('email', { required: 'Enter your email.' })}
           label="Email"

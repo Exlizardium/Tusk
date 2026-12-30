@@ -28,6 +28,12 @@ namespace Tusk.Api.Data
                 return;
             }
 
+            if ((await userManager.GetUsersInRoleAsync("Admin")).Count > 0)
+            {
+                logger.LogInformation("There is already an admin; not creating {Email}.", email);
+                return;
+            }
+
             var admin = new ApplicationUser
             {
                 UserName = email,

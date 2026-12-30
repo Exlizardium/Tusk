@@ -1,3 +1,4 @@
+import AccountCircleIcon from '@mui/icons-material/AccountCircle'
 import { AppBar, Box, Button, Toolbar, Typography } from '@mui/material'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { hasRole, useCurrentUser, useLogout } from '../api/auth'
@@ -39,7 +40,16 @@ function AppLayout() {
             </Button>
           ))}
           <Box sx={{ flexGrow: 1 }} />
-          <Typography variant="body2">{user?.fullName}</Typography>
+          <Button
+            component={NavLink}
+            to="/profile"
+            color="inherit"
+            title="Your profile"
+            startIcon={<AccountCircleIcon />}
+            sx={{ ...navButtonSx, textTransform: 'none' }}
+          >
+            {user?.fullName}
+          </Button>
           <Button
             color="inherit"
             loading={logout.isPending}

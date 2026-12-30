@@ -12,11 +12,13 @@ import AdminProjectsPage from './pages/AdminProjectsPage'
 import AdminUsersPage from './pages/AdminUsersPage'
 import AssignedTicketsPage from './pages/AssignedTicketsPage'
 import ConfirmEmailPage from './pages/ConfirmEmailPage'
+import ConfirmNewEmailPage from './pages/ConfirmNewEmailPage'
 import ErrorPage from './pages/ErrorPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import LoginPage from './pages/LoginPage'
 import MyTicketsPage from './pages/MyTicketsPage'
 import NotFoundPage from './pages/NotFoundPage'
+import ProfilePage from './pages/ProfilePage'
 import ProjectsPage from './pages/ProjectsPage'
 import QueuePage from './pages/QueuePage'
 import RegisterPage from './pages/RegisterPage'
@@ -45,6 +47,7 @@ export const createRoutes = (queryClient: QueryClient): RouteObject[] => [
         Component: AuthLayout,
         children: [
           { path: 'confirm-email', Component: ConfirmEmailPage },
+          { path: 'confirm-new-email', Component: ConfirmNewEmailPage },
           { path: 'reset-password', Component: ResetPasswordPage },
         ],
       },
@@ -65,6 +68,7 @@ export const createRoutes = (queryClient: QueryClient): RouteObject[] => [
               { path: 'projects/:projectId/tickets', Component: TicketListPage },
               { path: 'projects/:projectId/tickets/new', lazy: { Component: loadCreateTicketPage } },
               { path: 'my-tickets', Component: MyTicketsPage },
+              { path: 'profile', Component: ProfilePage },
               {
                 element: <RequireRole minimum={RoleType.Agent} />,
                 children: [
