@@ -5,10 +5,10 @@ import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { describe, expect, it } from 'vitest'
 import { currentUserQuery } from '../api/auth'
-import { RoleType } from '../api/enums'
 import { createRoutes } from '../router'
 import { createTestQueryClient, renderWithQueryClient } from '../test/render'
 import { API, server } from '../test/server'
+import { currentUser } from '../test/users'
 
 const LINK = '/reset-password#userId=u1&token=ab%2Bc%3D%3D'
 const noContent = () => new HttpResponse(null, { status: 204 })
@@ -92,12 +92,7 @@ describe('ResetPasswordPage', () => {
   it('saves the new password and leads to login, even if someone was logged in', async () => {
     const bodies = mockPost('reset-password', noContent)
     const { client, currentUrl } = open(LINK)
-    client.setQueryData(currentUserQuery.queryKey, {
-      id: 'u1',
-      fullName: 'Ann Lee',
-      email: 'ann@x.test',
-      role: RoleType.Customer,
-    })
+    client.setQueryData(currentUserQuery.queryKey, currentUser())
 
     await savePassword()
 

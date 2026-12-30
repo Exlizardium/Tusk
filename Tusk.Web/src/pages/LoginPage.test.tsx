@@ -4,12 +4,12 @@ import { http, HttpResponse } from 'msw'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { currentUserQuery } from '../api/auth'
-import { RoleType } from '../api/enums'
 import { createTestQueryClient, renderWithQueryClient } from '../test/render'
 import { API, server } from '../test/server'
+import { currentUser } from '../test/users'
 import LoginPage from './LoginPage'
 
-const user = { id: 'u1', fullName: 'Ann Lee', email: 'ann@x.test', role: RoleType.Customer }
+const user = currentUser()
 
 function renderLoginPage(client = createTestQueryClient()) {
   return renderWithQueryClient(

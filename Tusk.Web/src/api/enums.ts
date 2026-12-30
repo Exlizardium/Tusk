@@ -29,6 +29,20 @@ export const TicketCloseReason = {
 } as const
 export type TicketCloseReason = (typeof TicketCloseReason)[keyof typeof TicketCloseReason]
 
+export const ColorTheme = {
+  CaveWall: 0,
+  MammothFur: 1,
+  Pitfire: 2,
+} as const
+export type ColorTheme = (typeof ColorTheme)[keyof typeof ColorTheme]
+
+export const ColorMode = {
+  Automatic: 0,
+  Light: 1,
+  Dark: 2,
+} as const
+export type ColorMode = (typeof ColorMode)[keyof typeof ColorMode]
+
 export const roleLabels: Record<RoleType, string> = {
   [RoleType.Customer]: 'Customer',
   [RoleType.Agent]: 'Agent',
@@ -56,6 +70,20 @@ export const ticketCloseReasonLabels: Record<TicketCloseReason, string> = {
   [TicketCloseReason.NoResponse]: 'No response',
 }
 
+export const colorThemeLabels: Record<ColorTheme, string> = {
+  [ColorTheme.CaveWall]: 'Cave wall',
+  [ColorTheme.MammothFur]: 'Mammoth fur',
+  [ColorTheme.Pitfire]: 'Pitfire',
+}
+
+export const colorModeLabels: Record<ColorMode, string> = {
+  [ColorMode.Automatic]: 'Automatic',
+  [ColorMode.Light]: 'Light',
+  [ColorMode.Dark]: 'Dark',
+}
+
+export const colorThemeValues = Object.values(ColorTheme)
+export const colorModeValues = Object.values(ColorMode)
 export const roleValues = Object.values(RoleType)
 export const ticketStatusValues = Object.values(TicketStatus)
 export const ticketPriorityValues = Object.values(TicketPriority)

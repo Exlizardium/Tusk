@@ -1,11 +1,10 @@
-import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import { Box, Button, IconButton, Typography } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { projectsQuery } from '../api/projects'
 import type { ProjectDto } from '../api/types'
+import CaveIcon from '../components/CaveIcon'
 import DeleteProjectDialog from '../components/DeleteProjectDialog'
 import ErrorAlert from '../components/ErrorAlert'
 import Loading from '../components/Loading'
@@ -47,14 +46,14 @@ function AdminProjectsPage() {
                 aria-label={`Edit ${project.name}`}
                 onClick={() => setDialog({ action: 'edit', project })}
               >
-                <EditOutlinedIcon fontSize="small" />
+                <CaveIcon name="stick" fontSize="small" />
               </IconButton>
               <IconButton
                 size="small"
                 aria-label={`Delete ${project.name}`}
                 onClick={() => setDialog({ action: 'delete', project })}
               >
-                <DeleteOutlinedIcon fontSize="small" />
+                <CaveIcon name="cross" fontSize="small" />
               </IconButton>
             </>
           )}

@@ -1,7 +1,15 @@
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
+import { toAppearance } from '../appearance'
 import { currentUserQuery } from './auth'
 import { api } from './client'
-import type { ChangeEmailDto, ChangePasswordDto, ConfirmNewEmailDto, ProfileDto, UpdateNameDto } from './types'
+import type {
+  ChangeEmailDto,
+  ChangePasswordDto,
+  ConfirmNewEmailDto,
+  ProfileDto,
+  UpdateAppearanceDto,
+  UpdateNameDto,
+} from './types'
 
 export const profileQuery = queryOptions({
   queryKey: ['profile'],
@@ -17,6 +25,25 @@ export function useUpdateName() {
       queryClient.setQueryData(profileQuery.queryKey, profile)
       void queryClient.invalidateQueries()
     },
+  })
+}
+
+export function useUpdateAppearance() {
+  const queryClient = useQueryClient()
+  const apply = (appearance: UpdateAppearanceDto) =>
+    queryClient.setQueryData(currentUserQuery.queryKey, (user) => user && { ...user, ...appearance })
+
+  return useMutation({
+    scope: { id: 'appearance' },
+    mutationFn: (appearance: UpdateAppearanceDto) => api.put('/api/profile/appearance', appearance),
+    onMutate: async (appearance) => {
+      await queryClient.cancelQueries({ queryKey: currentUserQuery.queryKey })
+      const previous = toAppearance(queryClient.getQueryData(currentUserQuery.queryKey))
+      apply(appearance)
+      return previous
+    },
+    onSuccess: (_, appearance) => apply(appearance),
+    onError: (_, __, previous) => previous && apply(previous),
   })
 }
 

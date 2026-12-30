@@ -1,21 +1,36 @@
-import AccountCircleIcon from '@mui/icons-material/AccountCircle'
-import { AppBar, Box, Button, Toolbar, Typography, useMediaQuery, useTheme } from '@mui/material'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router'
+import { AppBar, Box, Button, Toolbar, useMediaQuery, useTheme } from '@mui/material'
+import { NavLink, Outlet, useNavigate } from 'react-router'
 import { hasRole, useCurrentUser, useLogout } from '../api/auth'
 import { RoleType } from '../api/enums'
+import type { CaveIconName } from '../caveIcons'
+import CaveIcon from '../components/CaveIcon'
 import ErrorAlert from '../components/ErrorAlert'
+import HomeLink from '../components/HomeLink'
 import SideMenu from '../components/SideMenu'
 
-const navItems = [
-  { to: '/projects', label: 'Projects', minimum: RoleType.Customer },
-  { to: '/my-tickets', label: 'My tickets', minimum: RoleType.Customer },
-  { to: '/assigned-tickets', label: 'Assigned', minimum: RoleType.Agent },
-  { to: '/queue', label: 'Queue', minimum: RoleType.Agent },
-  { to: '/admin', label: 'Admin', minimum: RoleType.Admin },
+interface NavItem {
+  to: string
+  label: string
+  icon: CaveIconName
+  minimum: RoleType
+}
+
+const navItems: NavItem[] = [
+  { to: '/projects', label: 'Projects', icon: 'cave', minimum: RoleType.Customer },
+  { to: '/my-tickets', label: 'My tickets', icon: 'tablet', minimum: RoleType.Customer },
+  { to: '/assigned-tickets', label: 'Assigned', icon: 'hand', minimum: RoleType.Agent },
+  { to: '/queue', label: 'Queue', icon: 'stones', minimum: RoleType.Agent },
+  { to: '/admin', label: 'Admin', icon: 'chief', minimum: RoleType.Admin },
 ]
 
 const navButtonSx = {
-  '&.active': { bgcolor: 'rgba(255, 255, 255, 0.15)' },
+  px: 1.25,
+  '&.active': { bgcolor: 'bar.active' },
+}
+
+const pageButtonSx = {
+  ...navButtonSx,
+  '& .MuiButton-startIcon': { display: { xs: 'none', lg: 'inherit' } },
 }
 
 function AppLayout() {
@@ -31,18 +46,20 @@ function AppLayout() {
       <AppBar position="static">
         <Toolbar sx={{ gap: 1 }}>
           {isNarrow && <SideMenu pages={pages} userName={user?.fullName} onLogOut={logOut} />}
-          <Typography
-            variant="h6"
-            component={Link}
-            to="/"
-            sx={{ color: 'inherit', textDecoration: 'none', mr: 2 }}
-          >
-            Tusk
-          </Typography>
+          <Box sx={{ mr: 2 }}>
+            <HomeLink logoSize={36} fontSize={24} />
+          </Box>
           {!isNarrow && (
             <>
               {pages.map((item) => (
-                <Button key={item.to} component={NavLink} to={item.to} color="inherit" sx={navButtonSx}>
+                <Button
+                  key={item.to}
+                  component={NavLink}
+                  to={item.to}
+                  color="inherit"
+                  startIcon={<CaveIcon name={item.icon} />}
+                  sx={pageButtonSx}
+                >
                   {item.label}
                 </Button>
               ))}
@@ -52,8 +69,8 @@ function AppLayout() {
                 to="/profile"
                 color="inherit"
                 title="Your profile"
-                startIcon={<AccountCircleIcon />}
-                sx={{ ...navButtonSx, textTransform: 'none' }}
+                startIcon={<CaveIcon name="person" />}
+                sx={navButtonSx}
               >
                 <Box component="span" sx={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {user?.fullName}

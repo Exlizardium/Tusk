@@ -53,6 +53,22 @@ namespace Tusk.Api.Controllers
             return result.Succeeded ? Ok(ToDto(user)) : BadRequest(result.Errors);
         }
 
+        [HttpPut("appearance")]
+        public async Task<IActionResult> UpdateAppearance([FromBody] UpdateAppearanceDto dto)
+        {
+            var user = await FindCallerAsync();
+
+            if (user == null)
+                return Unauthorized();
+
+            user.ColorTheme = dto.ColorTheme!.Value;
+            user.ColorMode = dto.ColorMode!.Value;
+
+            var result = await _userManager.UpdateAsync(user);
+
+            return result.Succeeded ? NoContent() : BadRequest(result.Errors);
+        }
+
         [HttpPut("password")]
         public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
         {

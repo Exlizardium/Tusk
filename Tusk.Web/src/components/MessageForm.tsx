@@ -1,4 +1,3 @@
-import SendIcon from '@mui/icons-material/Send'
 import { Alert, Box, Button, IconButton } from '@mui/material'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
@@ -6,6 +5,7 @@ import { showApiError } from '../api/formErrors'
 import { useUnsavedChanges } from '../unsavedChanges'
 import { useAttachmentDrafts } from '../useAttachmentDrafts'
 import AttachmentDrafts from './AttachmentDrafts'
+import CaveIcon from './CaveIcon'
 import DiscardDialog from './DiscardDialog'
 import RichTextField from './RichTextField'
 
@@ -103,7 +103,7 @@ function MessageForm({
                 loading={isSubmitting}
                 disabled={!canSubmit(field.value)}
               >
-                <SendIcon />
+                <CaveIcon name="spear" />
               </IconButton>
             )}
           </Box>

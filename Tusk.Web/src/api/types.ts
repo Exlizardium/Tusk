@@ -1,4 +1,12 @@
-import type { RoleType, TicketCloseReason, TicketPriority, TicketSortColumn, TicketStatus } from './enums'
+import type {
+  ColorMode,
+  ColorTheme,
+  RoleType,
+  TicketCloseReason,
+  TicketPriority,
+  TicketSortColumn,
+  TicketStatus,
+} from './enums'
 
 export type IsoDateString = string
 
@@ -83,6 +91,16 @@ export interface UserWithRoleDto {
   fullName: string
   email: string
   role: RoleType | null
+}
+
+export interface CurrentUserDto extends UserWithRoleDto {
+  colorTheme: ColorTheme
+  colorMode: ColorMode
+}
+
+export interface UpdateAppearanceDto {
+  colorTheme: ColorTheme
+  colorMode: ColorMode
 }
 
 export interface SetUserRoleDto {

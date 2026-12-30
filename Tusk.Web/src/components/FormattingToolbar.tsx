@@ -1,4 +1,3 @@
-import AttachIcon from '@mui/icons-material/AttachFile'
 import CodeIcon from '@mui/icons-material/Code'
 import CodeBlockIcon from '@mui/icons-material/DataObject'
 import BoldIcon from '@mui/icons-material/FormatBold'
@@ -11,6 +10,7 @@ import { Box, IconButton, type SvgIcon } from '@mui/material'
 import { useEditorState, type Editor } from '@tiptap/react'
 import { useRef, useState } from 'react'
 import { ACCEPTED_FILES } from '../api/attachments'
+import CaveIcon from './CaveIcon'
 import LinkDialog from './LinkDialog'
 
 interface Tool {
@@ -111,7 +111,7 @@ function FormattingToolbar({ editor, onFiles }: FormattingToolbarProps) {
             onClick={() => fileInput.current?.click()}
             sx={{ borderRadius: 1, p: 0.5 }}
           >
-            <AttachIcon sx={{ fontSize: 18 }} />
+            <CaveIcon name="bone" sx={{ fontSize: 18 }} />
           </IconButton>
           <input
             ref={fileInput}

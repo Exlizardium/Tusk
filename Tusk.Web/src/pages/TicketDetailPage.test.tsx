@@ -13,6 +13,7 @@ import { typeText } from '../test/editor'
 import { createTestQueryClient, renderWithQueryClient } from '../test/render'
 import { API, server } from '../test/server'
 import { mockAssignableUsers, ticket } from '../test/tickets'
+import { currentUser } from '../test/users'
 import TicketDetailPage from './TicketDetailPage'
 
 const url = `${API}/api/projects/7/tickets/12`
@@ -39,7 +40,7 @@ function mockSave(store: { ticket: TicketDto }) {
 
 function renderPage({ role = RoleType.Agent as RoleType, userId = 'u1' } = {}) {
   const client = createTestQueryClient()
-  client.setQueryData(currentUserQuery.queryKey, { id: userId, fullName: 'Ann Lee', email: 'ann@x.test', role })
+  client.setQueryData(currentUserQuery.queryKey, currentUser({ id: userId, role }))
   const router = createMemoryRouter(
     [{ path: '/projects/:projectId/tickets/:ticketId', element: <TicketDetailPage /> }],
     { initialEntries: ['/projects/7/tickets/12'] },

@@ -162,6 +162,12 @@ namespace Tusk.Api.Migrations
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("integer");
 
+                    b.Property<int>("ColorMode")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ColorTheme")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("text");

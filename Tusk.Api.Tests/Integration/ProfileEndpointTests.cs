@@ -6,6 +6,7 @@ using System.Web;
 using Microsoft.EntityFrameworkCore;
 using Tusk.Api.Dtos.Auth;
 using Tusk.Api.Dtos.Profile;
+using Tusk.Api.Models.Enums;
 using Tusk.Api.Services.Implementations;
 using Tusk.Api.Tests.Infrastructure;
 
@@ -56,6 +57,7 @@ namespace Tusk.Api.Tests.Integration
         [Theory]
         [InlineData("GET", "")]
         [InlineData("PUT", "/name")]
+        [InlineData("PUT", "/appearance")]
         [InlineData("PUT", "/password")]
         [InlineData("POST", "/email")]
         public async Task Profile_Returns401_WhenLoggedOut(string method, string path)
@@ -87,6 +89,37 @@ namespace Tusk.Api.Tests.Integration
             var caller = await _factory.LoginAsNewUserAsync("Customer");
 
             await AssertFieldErrorAsync(await caller.Client.PutAsJsonAsync("/api/profile/name", new { firstName, lastName }), field, message);
+        }
+
+        [Fact]
+        public async Task Appearance_StartsAsCaveWallAndAutomatic_AndIsRememberedForTheCallerOnly()
+        {
+            var caller = await _factory.LoginAsNewUserAsync("Customer");
+            var other = await _factory.LoginAsNewUserAsync("Customer");
+
+            var before = await caller.Client.GetFromJsonAsync<CurrentUserDto>("/api/auth/me");
+            var response = await caller.Client.PutAsJsonAsync("/api/profile/appearance", new { colorTheme = 2, colorMode = 1 });
+
+            Assert.Equal((ColorTheme.CaveWall, ColorMode.Automatic), (before!.ColorTheme, before.ColorMode));
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+            var saved = await caller.Client.GetFromJsonAsync<CurrentUserDto>("/api/auth/me");
+            Assert.Equal((ColorTheme.Pitfire, ColorMode.Light), (saved!.ColorTheme, saved.ColorMode));
+            var untouched = await other.Client.GetFromJsonAsync<CurrentUserDto>("/api/auth/me");
+            Assert.Equal((ColorTheme.CaveWall, ColorMode.Automatic), (untouched!.ColorTheme, untouched.ColorMode));
+        }
+
+        [Theory]
+        [InlineData(null, 0, "ColorTheme", "Choose a color theme.")]
+        [InlineData(9, 0, "ColorTheme", "Choose a color theme.")]
+        [InlineData(0, null, "ColorMode", "Choose light, dark or automatic.")]
+        [InlineData(0, 9, "ColorMode", "Choose light, dark or automatic.")]
+        public async Task UpdateAppearance_RefusesAMissingOrUnknownChoice(int? colorTheme, int? colorMode, string field, string message)
+        {
+            var caller = await _factory.LoginAsNewUserAsync("Customer");
+
+            var response = await caller.Client.PutAsJsonAsync("/api/profile/appearance", new { colorTheme, colorMode });
+
+            await AssertFieldErrorAsync(response, field, message);
         }
 
         [Fact]

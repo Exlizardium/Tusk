@@ -7,8 +7,8 @@ export const formattedTextSx = {
   '& > :last-child, & li > :last-child': { mb: 0 },
   '& ul, & ol': { pl: 3 },
   '& li > p': { mb: 0.25 },
-  '& code': { ...code, px: 0.5, borderRadius: 0.5, bgcolor: 'rgba(0, 0, 0, 0.08)' },
-  '& pre': { p: 1, borderRadius: 1, bgcolor: 'rgba(0, 0, 0, 0.08)', overflowX: 'auto', whiteSpace: 'pre' },
+  '& code': { ...code, px: 0.5, borderRadius: 0.5, bgcolor: 'action.selected' },
+  '& pre': { p: 1, borderRadius: 1, bgcolor: 'action.selected', overflowX: 'auto', whiteSpace: 'pre' },
   '& pre code': { p: 0, bgcolor: 'transparent' },
   '& a': { color: 'primary.main' },
 }

@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
@@ -9,6 +9,7 @@ import type { TicketDto } from '../api/types'
 import { createTestQueryClient, renderWithQueryClient } from '../test/render'
 import { API, server } from '../test/server'
 import { mockAssignableUsers, mockTickets as mockTicketsAt, ticket } from '../test/tickets'
+import { currentUser } from '../test/users'
 import TicketListPage from './TicketListPage'
 
 const mockTickets = (tickets: TicketDto[]) => mockTicketsAt('/api/projects/7/tickets', tickets)
@@ -22,7 +23,7 @@ const currentUrl = () => screen.getByRole('status').textContent
 
 function renderPage(search = '', role: RoleType = RoleType.Agent) {
   const client = createTestQueryClient()
-  client.setQueryData(currentUserQuery.queryKey, { id: 'u1', fullName: 'Ann Lee', email: 'ann@x.test', role })
+  client.setQueryData(currentUserQuery.queryKey, currentUser({ role }))
   return renderWithQueryClient(
     <MemoryRouter initialEntries={[`/projects/7/tickets${search}`]}>
       <Routes>
@@ -95,6 +96,19 @@ describe('TicketListPage', () => {
     expect(screen.queryAllByRole('columnheader', { name: 'Customer' })).toHaveLength(count)
     expect(screen.queryAllByText('Cara Customer')).toHaveLength(count)
     expect(screen.queryByRole('columnheader', { name: 'Project' })).not.toBeInTheDocument()
+  })
+
+  it('sorts by customer, and reverses on a second click', async () => {
+    const requests = mockTickets([ticket(1)])
+    renderPage()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Customer' }))
+    expect(currentUrl()).toBe('/projects/7/tickets?sort=customer')
+    await waitFor(() => expect(requests.at(-1)).toMatch(/&sortBy=customer$/))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Customer' }))
+    expect(currentUrl()).toBe('/projects/7/tickets?sort=customer&order=desc')
+    await waitFor(() => expect(requests.at(-1)).toMatch(/&sortBy=customer&descending=true$/))
   })
 
   it.each(['Login is broken', 'Unassigned'])('opens the ticket when clicking %j in a row', async (text) => {

@@ -13,11 +13,12 @@ import {
 } from '@mui/material'
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { ticketPriorityLabels, ticketStatusLabels, type TicketSortColumn } from '../api/enums'
+import type { TicketSortColumn } from '../api/enums'
 import type { TicketDto } from '../api/types'
 import { formatDate } from '../format'
 import { ticketPath } from '../ticketPath'
 import type { TicketSort } from '../ticketSort'
+import { PriorityLabel, StatusLabel } from './TicketLabels'
 
 export type OptionalTicketColumn = 'project' | 'customer' | 'assignee'
 
@@ -33,6 +34,8 @@ interface TicketTableProps {
 const wideOnlySx = { display: { xs: 'none', md: 'table-cell' } }
 const widestOnlySx = { display: { xs: 'none', lg: 'table-cell' } }
 
+const labelCellSx = { px: { xs: 0.5, sm: 2 } }
+
 const rowActionSx = {
   '& [data-row-action]': { opacity: 0 },
   '&:hover [data-row-action], &:focus-within [data-row-action]': { opacity: 1 },
@@ -44,7 +47,7 @@ function TicketTable({ tickets, columns, sort, onSort, dimmed, rowAction }: Tick
   const showProject = columns.includes('project')
   const showCustomer = columns.includes('customer')
   const showAssignee = columns.includes('assignee')
-  const customerSx = showProject && showAssignee ? widestOnlySx : wideOnlySx
+  const customerSx = showProject && (showAssignee || rowAction) ? widestOnlySx : wideOnlySx
   const nameWidth = rowAction ? { md: 130, lg: 160 } : 160
 
   const sortHeader = (column: TicketSortColumn, label: string, sx?: SxProps) => (
@@ -57,8 +60,8 @@ function TicketTable({ tickets, columns, sort, onSort, dimmed, rowAction }: Tick
         <TableHead>
           <TableRow>
             {sortHeader('title', 'Title')}
-            {sortHeader('status', 'Status', { width: 110 })}
-            {sortHeader('priority', 'Priority', { width: 105 })}
+            {sortHeader('status', 'Status', { ...labelCellSx, width: { xs: 84, sm: 136 } })}
+            {sortHeader('priority', 'Priority', { ...labelCellSx, width: { xs: 90, sm: 120 } })}
             {showProject && sortHeader('project', 'Project', { ...wideOnlySx, width: nameWidth })}
             {showCustomer && sortHeader('customer', 'Customer', { ...customerSx, width: nameWidth })}
             {showAssignee && sortHeader('assignedTo', 'Assigned to', { ...wideOnlySx, width: nameWidth })}
@@ -86,8 +89,12 @@ function TicketTable({ tickets, columns, sort, onSort, dimmed, rowAction }: Tick
                   </MuiLink>
                 </Typography>
               </TableCell>
-              <TableCell>{ticketStatusLabels[ticket.status]}</TableCell>
-              <TableCell>{ticketPriorityLabels[ticket.priority]}</TableCell>
+              <TableCell sx={{ ...labelCellSx, '& svg': { display: { xs: 'none', sm: 'block' } } }}>
+                <StatusLabel status={ticket.status} />
+              </TableCell>
+              <TableCell sx={labelCellSx}>
+                <PriorityLabel priority={ticket.priority} />
+              </TableCell>
               {showProject && (
                 <TableCell sx={wideOnlySx}>
                   <Typography variant="body2" noWrap title={ticket.projectName}>

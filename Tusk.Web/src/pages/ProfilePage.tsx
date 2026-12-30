@@ -1,6 +1,7 @@
 import { Stack, Typography } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import { profileQuery } from '../api/profile'
+import AppearanceSettings from '../components/AppearanceSettings'
 import ChangeEmailForm from '../components/ChangeEmailForm'
 import ChangeNameForm from '../components/ChangeNameForm'
 import ChangePasswordForm from '../components/ChangePasswordForm'
@@ -22,6 +23,7 @@ function ProfilePage() {
       <ChangeNameForm profile={profile} />
       <ChangeEmailForm email={profile.email} />
       <ChangePasswordForm />
+      <AppearanceSettings />
     </Stack>
   )
 }

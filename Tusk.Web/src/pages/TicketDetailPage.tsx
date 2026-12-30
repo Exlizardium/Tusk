@@ -1,4 +1,3 @@
-import EditIcon from '@mui/icons-material/Edit'
 import { Box, IconButton, Typography } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -9,6 +8,7 @@ import { RoleType } from '../api/enums'
 import { ticketQuery } from '../api/tickets'
 import type { TicketDto } from '../api/types'
 import AttachmentList from '../components/AttachmentList'
+import CaveIcon from '../components/CaveIcon'
 import CloseOrReopenTicket from '../components/CloseOrReopenTicket'
 import EditTicket from '../components/EditTicket'
 import ErrorAlert from '../components/ErrorAlert'
@@ -81,7 +81,7 @@ function Ticket({ projectId, ticketId }: { projectId: string; ticketId: string }
               </Typography>
               {canEdit && (
                 <IconButton size="small" aria-label="Edit ticket" onClick={() => setEditedTicket(ticket.data)}>
-                  <EditIcon fontSize="small" />
+                  <CaveIcon name="stick" fontSize="small" />
                 </IconButton>
               )}
             </Box>

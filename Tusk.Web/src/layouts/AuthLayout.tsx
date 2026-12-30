@@ -1,5 +1,6 @@
-import { Box, Paper, Typography } from '@mui/material'
-import { Link, Outlet } from 'react-router'
+import { Box, Paper } from '@mui/material'
+import { Outlet } from 'react-router'
+import HomeLink from '../components/HomeLink'
 
 function AuthLayout() {
   return (
@@ -8,14 +9,9 @@ function AuthLayout() {
       sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}
     >
       <Paper sx={{ p: 4, width: '100%', maxWidth: 400 }}>
-        <Typography
-          variant="h5"
-          component={Link}
-          to="/"
-          sx={{ display: 'block', mb: 3, color: 'inherit', textDecoration: 'none' }}
-        >
-          Tusk
-        </Typography>
+        <Box sx={{ display: 'flex', justifyContent: 'center', mb: 3 }}>
+          <HomeLink logoSize={64} fontSize={40} />
+        </Box>
         <Outlet />
       </Paper>
     </Box>

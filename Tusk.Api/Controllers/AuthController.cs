@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
-using Tusk.Api.Dtos.Admin;
 using Tusk.Api.Dtos.Auth;
 using Tusk.Api.Models;
 using Tusk.Api.Models.Enums;
@@ -186,12 +185,14 @@ namespace Tusk.Api.Controllers
 
             var roles = await _userManager.GetRolesAsync(user);
 
-            return Ok(new UserWithRoleDto
+            return Ok(new CurrentUserDto
             {
                 Id = user.Id,
                 FullName = $"{user.FirstName} {user.LastName}".Trim(),
                 Email = user.Email!,
-                Role = roles.Count > 0 ? roles.Select(Enum.Parse<RoleType>).Max() : null
+                Role = roles.Count > 0 ? roles.Select(Enum.Parse<RoleType>).Max() : null,
+                ColorTheme = user.ColorTheme,
+                ColorMode = user.ColorMode
             });
         }
     }

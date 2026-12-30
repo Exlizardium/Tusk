@@ -48,7 +48,6 @@ describe('ticket sorting', () => {
     ['Status', 'status', ''],
     ['Priority', 'priority', ''],
     ['Project', 'project', ''],
-    ['Customer', 'customer', ''],
     ['Assigned to', 'assignedTo', 'assignedTo=all&'],
   ])('sorts by %s, and reverses on a second click', async (label, column, filter) => {
     const requests = mockTickets('/api/tickets', many)

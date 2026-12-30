@@ -4,6 +4,7 @@ import { api } from './client'
 import type { RoleType } from './enums'
 import type {
   ConfirmEmailDto,
+  CurrentUserDto,
   ForgotPasswordDto,
   LoginDto,
   RegisterDto,
@@ -14,10 +15,10 @@ import type {
 
 export const currentUserQuery = queryOptions({
   queryKey: ['auth', 'me'],
-  queryFn: ({ signal }) => api.get<UserWithRoleDto>('/api/auth/me', { signal }),
+  queryFn: ({ signal }) => api.get<CurrentUserDto>('/api/auth/me', { signal }),
 })
 
-export function useCurrentUser(): UserWithRoleDto | undefined {
+export function useCurrentUser(): CurrentUserDto | undefined {
   return useQuery(currentUserQuery).data
 }
 

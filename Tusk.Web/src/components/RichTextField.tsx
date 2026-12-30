@@ -123,7 +123,7 @@ function RichTextField({
           position: 'relative',
           border: 1,
           borderStyle: isDragging ? 'dashed' : 'solid',
-          borderColor: error ? 'error.main' : 'rgba(0, 0, 0, 0.23)',
+          borderColor: error ? 'error.main' : 'action.disabled',
           borderRadius: 1,
           bgcolor: isDragging ? 'action.hover' : 'background.paper',
           '&:hover': { borderColor: error ? 'error.main' : 'text.primary' },

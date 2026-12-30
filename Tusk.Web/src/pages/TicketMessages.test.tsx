@@ -12,6 +12,7 @@ import { moveCaretToEnd, pressEnter, selectAll, typeText } from '../test/editor'
 import { createTestQueryClient, renderWithQueryClient } from '../test/render'
 import { API, server } from '../test/server'
 import { ticket } from '../test/tickets'
+import { currentUser } from '../test/users'
 import TicketDetailPage from './TicketDetailPage'
 
 const url = `${API}/api/tickets/12/comments`
@@ -62,7 +63,7 @@ function mockMessages(...comments: CommentDto[]) {
 
 function renderPage(role: RoleType = RoleType.Agent) {
   const client = createTestQueryClient()
-  client.setQueryData(currentUserQuery.queryKey, { id: 'u1', fullName: 'Ann Lee', email: 'ann@x.test', role })
+  client.setQueryData(currentUserQuery.queryKey, currentUser({ role }))
   const router = createMemoryRouter(
     [
       { path: '/projects/:projectId/tickets', element: <p>Ticket list</p> },

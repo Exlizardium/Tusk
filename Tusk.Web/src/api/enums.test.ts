@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  ColorMode,
+  ColorTheme,
   RoleType,
   TicketCloseReason,
   TicketPriority,
@@ -25,6 +27,11 @@ describe('enum wire values match the backend', () => {
 
   it('TicketCloseReason', () => {
     expect(TicketCloseReason).toEqual({ Fixed: 0, Duplicate: 1, WontFix: 2, CannotReproduce: 3, NoResponse: 4 })
+  })
+
+  it('ColorTheme and ColorMode', () => {
+    expect(ColorTheme).toEqual({ CaveWall: 0, MammothFur: 1, Pitfire: 2 })
+    expect(ColorMode).toEqual({ Automatic: 0, Light: 1, Dark: 2 })
   })
 
   it('value lists are in declaration order for dropdowns', () => {

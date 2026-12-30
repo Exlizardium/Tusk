@@ -1,5 +1,3 @@
-import DeleteIcon from '@mui/icons-material/DeleteOutlined'
-import EditIcon from '@mui/icons-material/Edit'
 import { Box, IconButton, Typography } from '@mui/material'
 import { useState } from 'react'
 import { useDeleteComment, useUpdateComment } from '../api/comments'
@@ -7,6 +5,7 @@ import type { CommentDto } from '../api/types'
 import { formatDateTime } from '../format'
 import { normalizeMarkdown } from '../markdown'
 import AttachmentList from './AttachmentList'
+import CaveIcon from './CaveIcon'
 import ConfirmDialog from './ConfirmDialog'
 import FormattedText from './FormattedText'
 import MessageForm from './MessageForm'
@@ -17,7 +16,7 @@ interface MessageBubbleProps {
   canDelete: boolean
 }
 
-const smallIcon = { fontSize: 14 }
+const smallIcon = { fontSize: 16 }
 
 function MessageBubble({ comment, isMine, canDelete }: MessageBubbleProps) {
   const [isEditing, setIsEditing] = useState(false)
@@ -51,7 +50,9 @@ function MessageBubble({ comment, isMine, canDelete }: MessageBubbleProps) {
           py: 1,
           borderRadius: 3,
           [isMine ? 'borderBottomRightRadius' : 'borderBottomLeftRadius']: 4,
-          bgcolor: isMine ? '#e3f2fd' : 'grey.100',
+          border: 1,
+          borderColor: isMine ? 'transparent' : 'divider',
+          bgcolor: isMine ? 'message.own' : 'background.paper',
         }}
       >
         {!isMine && (
@@ -88,12 +89,12 @@ function MessageBubble({ comment, isMine, canDelete }: MessageBubbleProps) {
         </Typography>
         {isMine && !isEditing && (
           <IconButton size="small" aria-label="Edit message" onClick={() => setIsEditing(true)}>
-            <EditIcon sx={smallIcon} />
+            <CaveIcon name="stick" sx={smallIcon} />
           </IconButton>
         )}
         {canDelete && !isEditing && (
           <IconButton size="small" aria-label="Delete message" onClick={askToDelete}>
-            <DeleteIcon sx={smallIcon} />
+            <CaveIcon name="cross" sx={smallIcon} />
           </IconButton>
         )}
       </Box>

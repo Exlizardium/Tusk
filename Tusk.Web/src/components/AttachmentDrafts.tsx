@@ -1,9 +1,9 @@
-import RemoveIcon from '@mui/icons-material/Close'
 import FileIcon from '@mui/icons-material/InsertDriveFileOutlined'
 import { Alert, Box, CircularProgress, IconButton, Typography } from '@mui/material'
 import { attachmentUrl, isImage } from '../api/attachments'
 import { formatFileSize } from '../format'
 import type { AttachmentDraft, AttachmentDraftsState } from '../useAttachmentDrafts'
+import CaveIcon from './CaveIcon'
 
 function AttachmentDrafts({ files, locked }: { files: AttachmentDraftsState; locked: boolean }) {
   const { drafts, problems, remove } = files
@@ -56,7 +56,7 @@ function AttachmentDrafts({ files, locked }: { files: AttachmentDraftsState; loc
                 onClick={() => remove(draft)}
                 sx={{ p: 0.25 }}
               >
-                <RemoveIcon sx={{ fontSize: 16 }} />
+                <CaveIcon name="cross" sx={{ fontSize: 16 }} />
               </IconButton>
             </Box>
           ))}

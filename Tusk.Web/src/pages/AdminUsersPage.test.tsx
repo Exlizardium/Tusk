@@ -9,9 +9,10 @@ import { RoleType } from '../api/enums'
 import type { UserWithRoleDto } from '../api/types'
 import { createTestQueryClient, renderWithQueryClient } from '../test/render'
 import { API, server } from '../test/server'
+import { currentUser } from '../test/users'
 import AdminUsersPage from './AdminUsersPage'
 
-const me: UserWithRoleDto = { id: 'u1', fullName: 'Ann Lee', email: 'ann@x.test', role: RoleType.Admin }
+const me = currentUser({ role: RoleType.Admin })
 const adam: UserWithRoleDto = { id: 'a1', fullName: 'Adam Agent', email: 'adam@x.test', role: RoleType.Agent }
 
 function mockUsers(...users: UserWithRoleDto[]) {

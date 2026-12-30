@@ -4,16 +4,15 @@ import { Link } from 'react-router'
 import { errorMessage } from '../api/ApiError'
 import {
   ticketCloseReasonLabels,
-  ticketPriorityLabels,
   ticketPriorityValues,
   TicketStatus,
-  ticketStatusLabels,
   ticketStatusValues,
 } from '../api/enums'
 import { useTicketAction } from '../api/tickets'
 import type { TicketDto } from '../api/types'
 import { formatDateTime } from '../format'
 import AssigneeAction from './AssigneeAction'
+import { PriorityLabel, StatusLabel } from './TicketLabels'
 
 interface TicketDetailsProps {
   ticket: TicketDto
@@ -37,12 +36,12 @@ function TicketDetails({ ticket, canManage }: TicketDetailsProps) {
             labelId={statusId}
             value={pending?.action === 'status' ? pending.body.status : ticket.status}
             values={selectableStatuses}
-            labels={ticketStatusLabels}
+            renderLabel={(status) => <StatusLabel status={status} />}
             disabled={isPending}
             onChange={(status) => mutate({ ticket, action: 'status', body: { status } })}
           />
         ) : (
-          ticketStatusLabels[ticket.status]
+          <StatusLabel status={ticket.status} />
         )}
       </Detail>
       <Detail label="Priority" labelId={priorityId}>
@@ -51,12 +50,12 @@ function TicketDetails({ ticket, canManage }: TicketDetailsProps) {
             labelId={priorityId}
             value={pending?.action === 'priority' ? pending.body.priority : ticket.priority}
             values={ticketPriorityValues}
-            labels={ticketPriorityLabels}
+            renderLabel={(priority) => <PriorityLabel priority={priority} />}
             disabled={isPending}
             onChange={(priority) => mutate({ ticket, action: 'priority', body: { priority } })}
           />
         ) : (
-          ticketPriorityLabels[ticket.priority]
+          <PriorityLabel priority={ticket.priority} />
         )}
       </Detail>
       <Detail label="Assigned to">
@@ -106,12 +105,12 @@ interface DetailSelectProps<T extends number> {
   labelId: string
   value: T
   values: T[]
-  labels: Record<T, string>
+  renderLabel: (value: T) => ReactNode
   disabled: boolean
   onChange: (value: T) => void
 }
 
-function DetailSelect<T extends number>({ labelId, value, values, labels, disabled, onChange }: DetailSelectProps<T>) {
+function DetailSelect<T extends number>({ labelId, value, values, renderLabel, disabled, onChange }: DetailSelectProps<T>) {
   return (
     <Select
       fullWidth
@@ -124,7 +123,7 @@ function DetailSelect<T extends number>({ labelId, value, values, labels, disabl
     >
       {values.map((option) => (
         <MenuItem key={option} value={option}>
-          {labels[option]}
+          {renderLabel(option)}
         </MenuItem>
       ))}
     </Select>
