@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using Tusk.Api.Dtos.Common;
 
 namespace Tusk.Api.Dtos.Auth
 {
@@ -14,6 +15,7 @@ namespace Tusk.Api.Dtos.Auth
 
         [Required(ErrorMessage = "Enter your email.")]
         [EmailAddress(ErrorMessage = "That doesn't look like a valid email.")]
+        [EmailCharacters]
         [MaxLength(256, ErrorMessage = "That email is too long.")]
         public string Email { get; set; } = null!;
 

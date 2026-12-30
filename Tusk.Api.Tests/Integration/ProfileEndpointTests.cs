@@ -152,6 +152,17 @@ namespace Tusk.Api.Tests.Integration
         }
 
         [Fact]
+        public async Task ChangeEmail_WorksWithSymbolsThatAreSpecialInLinks()
+        {
+            const string email = "o'neil+a&b=c#d%e@test.local";
+            var caller = await _factory.LoginAsNewUserAsync("Customer");
+
+            await _anonymous.PostAsJsonAsync("/api/auth/confirm-new-email", await RequestLinkAsync(caller, email));
+
+            Assert.Equal(HttpStatusCode.OK, (await LoginAsync(email)).StatusCode);
+        }
+
+        [Fact]
         public async Task ConfirmNewEmail_KeepsTheBrowserLoggedIn_ButOnlyForTheSamePerson()
         {
             var caller = await _factory.LoginAsNewUserAsync("Customer");
@@ -206,7 +217,7 @@ namespace Tusk.Api.Tests.Integration
             await AssertFieldErrorAsync(await ChangeEmailAsync(caller, password: "Wr0ng-password!"), "CurrentPassword", "That password isn't right.");
             await AssertFieldErrorAsync(await ChangeEmailAsync(caller, caller.Email.ToUpperInvariant()), "Email", "This is already your email.");
             await AssertFieldErrorAsync(await ChangeEmailAsync(caller, other.Email!), "Email", "There's already an account with this email.");
-            await AssertFieldErrorAsync(await ChangeEmailAsync(caller, "o'neil@test.local"), "Email", "Use only letters, numbers and the characters - . _ + in your email.");
+            await AssertFieldErrorAsync(await ChangeEmailAsync(caller, "jürgen@test.local"), "Email", "Use an email without spaces, accents or unusual characters.");
             await AssertFieldErrorAsync(await ChangeEmailAsync(caller, "nonsense"), "Email", "That doesn't look like a valid email.");
 
             await RequestLinkAsync(caller);

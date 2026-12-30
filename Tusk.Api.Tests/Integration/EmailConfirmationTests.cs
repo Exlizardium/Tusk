@@ -66,6 +66,32 @@ namespace Tusk.Api.Tests.Integration
             Assert.Equal(HttpStatusCode.OK, (await LoginAsync()).StatusCode);
         }
 
+        [Theory]
+        [InlineData("o'neil@test.local")]
+        [InlineData("a!#$%&'*+-/=?^_`{|}~z@test.local")]
+        public async Task Register_AcceptsEverySymbolAnEmailCanHave(string email)
+        {
+            var message = await RegisterAsync(email);
+
+            Assert.Equal(email, message.To);
+            Assert.Equal(HttpStatusCode.NoContent, (await ConfirmAsync(ReadLink(message))).StatusCode);
+        }
+
+        [Theory]
+        [InlineData("jürgen@test.local")]
+        [InlineData("jane doe@test.local")]
+        [InlineData("jane@test.local\r\nBcc: eve@test.local")]
+        [InlineData("<jane@test.local>")]
+        public async Task Register_ExplainsAnEmailItCannotAccept(string email)
+        {
+            var response = await _client.PostAsJsonAsync("/api/auth/register",
+                new RegisterDto { FirstName = "Jane", LastName = "Doe", Email = email, Password = ApiFactoryBase.Password });
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Contains("Use an email without spaces, accents or unusual characters.", await response.Content.ReadAsStringAsync());
+            Assert.False(await _factory.QueryAsync(db => db.Users.AnyAsync()));
+        }
+
         [Fact]
         public async Task Login_WithAWrongPassword_DoesNotRevealThatTheEmailIsUnconfirmed()
         {
@@ -155,11 +181,9 @@ namespace Tusk.Api.Tests.Integration
         [InlineData("ftp://tusk.example.com")]
         public void Startup_Fails_WhenTheAppAddressIsWrong(string url)
         {
-            using var app = _factory.WithWebHostBuilder(builder => builder.UseSetting("App:Url", url));
+            var reason = StartupFailure.ReasonOf(_factory, builder => builder.UseSetting("App:Url", url));
 
-            var failure = Assert.ThrowsAny<Exception>(() => app.CreateClient());
-
-            Assert.Contains("App:Url must be the address people open Tusk at", failure.ToString());
+            Assert.Contains("App:Url must be the address people open Tusk at", reason);
         }
     }
 }

@@ -86,9 +86,6 @@ namespace Tusk.Api.Controllers
             if (_userManager.NormalizeEmail(dto.Email) == user.NormalizedEmail)
                 return FieldError(nameof(dto.Email), "This is already your email.");
 
-            if (dto.Email.Any(c => !_userManager.Options.User.AllowedUserNameCharacters.Contains(c)))
-                return FieldError(nameof(dto.Email), "Use only letters, numbers and the characters - . _ + in your email.");
-
             if (await _userManager.FindByEmailAsync(dto.Email) != null)
                 return FieldError(nameof(dto.Email), "There's already an account with this email.");
 

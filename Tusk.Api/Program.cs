@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Tusk.Api.Data;
+using Tusk.Api.Dtos.Common;
 using Tusk.Api.Middleware;
 using Tusk.Api.Models;
 using Tusk.Api.Services;
@@ -49,7 +50,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
 );
 
-builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+        options.User.AllowedUserNameCharacters = EmailCharactersAttribute.Allowed)
     .AddEntityFrameworkStores<AppDbContext>()
     .AddDefaultTokenProviders();
 

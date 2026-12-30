@@ -66,12 +66,10 @@ namespace Tusk.Api.Tests.Integration
         [InlineData("Email:Security", "Auto", "Email:Security must be StartTls or SslOnConnect")]
         public void Startup_Fails_WhenTheSettingsAreWrong(string key, string value, string expected)
         {
-            using var app = _factory.WithWebHostBuilder(builder =>
+            var reason = StartupFailure.ReasonOf(_factory, builder =>
                 builder.UseSetting("Email:UserName", "user").UseSetting(key, value));
 
-            var failure = Assert.ThrowsAny<Exception>(() => app.CreateClient());
-
-            Assert.Contains(expected, failure.ToString());
+            Assert.Contains(expected, reason);
         }
 
         [Fact]
