@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ColorMode,
   ColorTheme,
+  LabelColor,
   RoleType,
   TicketChangeType,
   TicketCloseReason,
@@ -40,7 +41,13 @@ describe('enum wire values match the backend', () => {
       Assignee: 5,
       Closed: 6,
       Reopened: 7,
+      LabelAdded: 8,
+      LabelRemoved: 9,
     })
+  })
+
+  it('LabelColor', () => {
+    expect(LabelColor).toEqual({ Clay: 0, Ochre: 1, Moss: 2, Pine: 3, River: 4, Violet: 5, Berry: 6, Stone: 7 })
   })
 
   it('ColorTheme and ColorMode', () => {

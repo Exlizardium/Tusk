@@ -2,6 +2,7 @@ import { Box, MenuItem, TextField } from '@mui/material'
 import { useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { ticketPriorityLabels, ticketPriorityValues, ticketStatusLabels, ticketStatusValues } from '../api/enums'
+import { labelsQuery } from '../api/labels'
 import { assignableUsersQuery } from '../api/users'
 import { NOT_CLOSED, UNASSIGNED, readTicketFilters, withFilter, type TicketFilterValues } from '../ticketFilters'
 
@@ -32,8 +33,21 @@ function TicketFilters({ defaults }: TicketFiltersProps) {
       />
       <FilterSelect name="priority" label="Priority" options={priorityOptions} defaults={defaults} />
       {'assignedTo' in defaults && <AssigneeFilter defaults={defaults} />}
+      {'label' in defaults && <LabelFilter defaults={defaults} />}
     </Box>
   )
+}
+
+function LabelFilter({ defaults }: TicketFiltersProps) {
+  const [search] = useSearchParams()
+  const labels = useQuery(labelsQuery)
+  const selected = readTicketFilters(search, defaults).label
+  const options = (labels.data ?? []).map(({ id, name }) => ({ value: String(id), label: name }))
+  if (selected !== undefined && !options.some(({ value }) => value === String(selected))) {
+    options.push({ value: String(selected), label: labels.isPending ? 'Loading…' : 'Unknown label' })
+  }
+
+  return options.length > 0 && <FilterSelect name="label" label="Label" options={options} defaults={defaults} />
 }
 
 function AssigneeFilter({ defaults }: TicketFiltersProps) {

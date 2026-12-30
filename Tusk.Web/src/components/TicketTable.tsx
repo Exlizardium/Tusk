@@ -1,4 +1,5 @@
 import {
+  Box,
   Link as MuiLink,
   Paper,
   Table,
@@ -18,6 +19,7 @@ import type { TicketDto } from '../api/types'
 import { formatDate } from '../format'
 import { ticketPath } from '../ticketPath'
 import type { TicketSort } from '../ticketSort'
+import { LabelChips } from './LabelChips'
 import { PriorityLabel, StatusLabel } from './TicketLabels'
 
 export type OptionalTicketColumn = 'project' | 'customer' | 'assignee'
@@ -88,6 +90,11 @@ function TicketTable({ tickets, columns, sort, onSort, dimmed, rowAction }: Tick
                     {ticket.title}
                   </MuiLink>
                 </Typography>
+                {ticket.labels.length > 0 && (
+                  <Box sx={{ mt: 0.5 }}>
+                    <LabelChips labels={ticket.labels} />
+                  </Box>
+                )}
               </TableCell>
               <TableCell sx={{ ...labelCellSx, '& svg': { display: { xs: 'none', sm: 'block' } } }}>
                 <StatusLabel status={ticket.status} />

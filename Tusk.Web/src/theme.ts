@@ -1,5 +1,5 @@
 import { createTheme, type Theme } from '@mui/material'
-import { ColorTheme } from './api/enums'
+import { ColorTheme, LabelColor } from './api/enums'
 
 export interface ColorScheme {
   bar: string
@@ -20,6 +20,7 @@ interface CavePalette {
   bar: { main: string; text: string; active: string }
   message: { own: string }
   flame: { low: string; medium: string; high: string; critical: string }
+  label: Record<LabelColor, string>
 }
 
 declare module '@mui/material/styles' {
@@ -27,11 +28,13 @@ declare module '@mui/material/styles' {
     bar: CavePalette['bar']
     message: CavePalette['message']
     flame: CavePalette['flame']
+    label: CavePalette['label']
   }
   interface PaletteOptions {
     bar: CavePalette['bar']
     message: CavePalette['message']
     flame: CavePalette['flame']
+    label: CavePalette['label']
   }
 }
 
@@ -133,6 +136,17 @@ const flames = {
   dark: { low: '#b3a398', medium: '#f2c063', high: '#ff9a4a', critical: '#ff6a45' },
 }
 
+const labelColors: Record<LabelColor, string> = {
+  [LabelColor.Clay]: '#a8401c',
+  [LabelColor.Ochre]: '#8a5a00',
+  [LabelColor.Moss]: '#55691d',
+  [LabelColor.Pine]: '#1f6b57',
+  [LabelColor.River]: '#1f6284',
+  [LabelColor.Violet]: '#64509e',
+  [LabelColor.Berry]: '#92305c',
+  [LabelColor.Stone]: '#665c53',
+}
+
 const headingFont = 'Grandstander, Roboto, sans-serif'
 const heading = { fontFamily: headingFont, fontWeight: 700 }
 
@@ -152,6 +166,7 @@ export function createAppTheme(colorTheme: ColorTheme, mode: 'light' | 'dark'): 
       bar: { main: colors.bar, text: colors.barText, active: colors.barActive },
       message: { own: colors.ownMessage },
       flame,
+      label: labelColors,
     },
     typography: {
       h1: heading,

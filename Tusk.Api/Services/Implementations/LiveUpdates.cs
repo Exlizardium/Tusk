@@ -21,6 +21,8 @@ namespace Tusk.Api.Services.Implementations
 
         public Task ProjectsChangedAsync() => _hub.Clients.All.ProjectsChanged();
 
+        public Task LabelsChangedAsync() => _hub.Clients.Group(LiveHub.StaffGroup).LabelsChanged();
+
         public Task RoleChangedAsync(string userId) => _hub.Clients.User(userId).RoleChanged();
 
         private Task NotifyViewersAsync(string customerId, Func<ILiveClient, Task> notify) =>

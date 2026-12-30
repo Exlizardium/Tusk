@@ -1,6 +1,7 @@
 import type {
   ColorMode,
   ColorTheme,
+  LabelColor,
   RoleType,
   TicketChangeType,
   TicketCloseReason,
@@ -163,7 +164,23 @@ export interface TicketDto {
   assignedToName: string | null
   projectId: number
   projectName: string
+  labels: LabelDto[]
   attachments: AttachmentDto[]
+}
+
+export interface LabelDto {
+  id: number
+  name: string
+  color: LabelColor
+}
+
+export interface LabelListItemDto extends LabelDto {
+  ticketCount: number
+}
+
+export interface SaveLabelDto {
+  name: string
+  color: LabelColor
 }
 
 export interface TicketChangeDto {
@@ -218,6 +235,7 @@ export interface TicketQueryParams extends PageQueryParams {
   status?: TicketStatus
   priority?: TicketPriority
   assignedToId?: string
+  labelId?: number
   unassigned?: boolean
   excludeClosed?: boolean
   sortBy?: TicketSortColumn

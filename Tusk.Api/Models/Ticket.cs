@@ -31,6 +31,7 @@ namespace Tusk.Api.Models
         public Project Project { get; set; } = null!;
 
         public ICollection<Comment> Comments { get; set; } = new List<Comment>();
+        public ICollection<Label> Labels { get; set; } = new List<Label>();
         public ICollection<TicketChange> Changes { get; set; } = new List<TicketChange>();
         public ICollection<Attachment> Attachments { get; set; } = new List<Attachment>();
 

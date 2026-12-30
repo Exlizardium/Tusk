@@ -38,8 +38,22 @@ export const TicketChangeType = {
   Assignee: 5,
   Closed: 6,
   Reopened: 7,
+  LabelAdded: 8,
+  LabelRemoved: 9,
 } as const
 export type TicketChangeType = (typeof TicketChangeType)[keyof typeof TicketChangeType]
+
+export const LabelColor = {
+  Clay: 0,
+  Ochre: 1,
+  Moss: 2,
+  Pine: 3,
+  River: 4,
+  Violet: 5,
+  Berry: 6,
+  Stone: 7,
+} as const
+export type LabelColor = (typeof LabelColor)[keyof typeof LabelColor]
 
 export const ColorTheme = {
   CaveWall: 0,
@@ -82,7 +96,18 @@ export const ticketCloseReasonLabels: Record<TicketCloseReason, string> = {
   [TicketCloseReason.NoResponse]: 'No response',
 }
 
-export const colorThemeLabels: Record<ColorTheme, string> = {
+export const labelColorNames: Record<LabelColor, string> = {
+  [LabelColor.Clay]: 'Clay',
+  [LabelColor.Ochre]: 'Ochre',
+  [LabelColor.Moss]: 'Moss',
+  [LabelColor.Pine]: 'Pine',
+  [LabelColor.River]: 'River',
+  [LabelColor.Violet]: 'Violet',
+  [LabelColor.Berry]: 'Berry',
+  [LabelColor.Stone]: 'Stone',
+}
+
+export const colorThemeLabels:Record<ColorTheme, string> = {
   [ColorTheme.CaveWall]: 'Cave wall',
   [ColorTheme.MammothFur]: 'Mammoth fur',
   [ColorTheme.Pitfire]: 'Pitfire',
@@ -94,6 +119,7 @@ export const colorModeLabels: Record<ColorMode, string> = {
   [ColorMode.Dark]: 'Dark',
 }
 
+export const labelColorValues = Object.values(LabelColor)
 export const colorThemeValues = Object.values(ColorTheme)
 export const colorModeValues = Object.values(ColorMode)
 export const roleValues = Object.values(RoleType)

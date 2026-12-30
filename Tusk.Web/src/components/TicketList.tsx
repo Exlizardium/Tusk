@@ -36,7 +36,8 @@ function TicketList({
   const isFiltered =
     filters.status !== filterDefaults.status ||
     filters.priority !== filterDefaults.priority ||
-    filters.assignedTo !== filterDefaults.assignedTo
+    filters.assignedTo !== filterDefaults.assignedTo ||
+    filters.label !== undefined
 
   return (
     <>

@@ -7,6 +7,7 @@ export interface TicketFilterValues {
   status?: TicketStatus | typeof NOT_CLOSED
   priority?: TicketPriority
   assignedTo?: string
+  label?: number
 }
 
 const ALL = 'all'
@@ -20,11 +21,14 @@ function readAssignee(value: string | null, fallback: string | undefined): strin
   return value === ALL ? undefined : value || fallback
 }
 
+const readLabel = (value: string | null) => (/^[1-9]\d{0,8}$/.test(value ?? '') ? Number(value) : undefined)
+
 export function readTicketFilters(search: URLSearchParams, defaults: TicketFilterValues = {}): TicketFilterValues {
   return {
     status: readFilter(search.get('status'), ticketStatusValues, defaults.status),
     priority: readFilter(search.get('priority'), ticketPriorityValues, defaults.priority),
     assignedTo: 'assignedTo' in defaults ? readAssignee(search.get('assignedTo'), defaults.assignedTo) : undefined,
+    label: 'label' in defaults ? readLabel(search.get('label')) : undefined,
   }
 }
 

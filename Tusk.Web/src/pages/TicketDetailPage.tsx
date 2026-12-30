@@ -60,7 +60,7 @@ function Ticket({ projectId, ticketId }: { projectId: string; ticketId: string }
       <SidePanel
         name="details"
         storageKey="tusk.detailsPanel"
-        panel={<TicketDetails ticket={ticket.data} canManage={isStaff && !editedTicket} />}
+        panel={<TicketDetails ticket={ticket.data} canManage={isStaff && !editedTicket} showLabels={isStaff} />}
         actions={
           canEdit &&
           !editedTicket && (

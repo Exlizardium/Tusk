@@ -11,7 +11,7 @@ import { NOT_CLOSED, UNASSIGNED, readTicketFilters, type TicketFilterValues } fr
 import { ticketPath } from '../ticketPath'
 import { OLDEST_FIRST, readTicketSort } from '../ticketSort'
 
-const filterDefaults: TicketFilterValues = { status: NOT_CLOSED, assignedTo: UNASSIGNED }
+const filterDefaults: TicketFilterValues = { status: NOT_CLOSED, assignedTo: UNASSIGNED, label: undefined }
 
 function QueuePage() {
   const [search] = useSearchParams()

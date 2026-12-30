@@ -1,4 +1,5 @@
 ﻿using Tusk.Api.Dtos.Attachments;
+using Tusk.Api.Dtos.Labels;
 using Tusk.Api.Models.Enums;
 
 namespace Tusk.Api.Dtos.Tickets
@@ -30,6 +31,7 @@ namespace Tusk.Api.Dtos.Tickets
         public int ProjectId { get; set; }
         public string ProjectName { get; set; } = null!;
 
+        public List<LabelDto> Labels { get; set; } = [];
         public List<AttachmentDto> Attachments { get; set; } = [];
     }
 }

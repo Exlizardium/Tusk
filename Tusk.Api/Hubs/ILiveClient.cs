@@ -5,6 +5,7 @@ namespace Tusk.Api.Hubs
         Task TicketChanged(int ticketId);
         Task CommentsChanged(int ticketId);
         Task ProjectsChanged();
+        Task LabelsChanged();
         Task RoleChanged();
     }
 }

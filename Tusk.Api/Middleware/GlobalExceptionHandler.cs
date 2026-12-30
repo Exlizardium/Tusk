@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Tusk.Api.Controllers;
 
 namespace Tusk.Api.Middleware
 {
@@ -28,6 +29,8 @@ namespace Tusk.Api.Middleware
                     (StatusCodes.Status409Conflict, "The request conflicted with a concurrent change. Try again."),
                 DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_Projects_Name" } } =>
                     (StatusCodes.Status409Conflict, "There's already a project with this name."),
+                DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_Labels_NormalizedName" } } =>
+                    (StatusCodes.Status409Conflict, LabelsController.NameTakenMessage),
                 DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } =>
                     (StatusCodes.Status409Conflict, "A resource with the same identifying value already exists."),
                 _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred.")

@@ -80,6 +80,30 @@ namespace Tusk.Api.Controllers
             return history == null ? NotFound() : Ok(history);
         }
 
+        [Authorize(Roles = "Agent,Admin")]
+        [HttpPut("{id}/labels/{labelId}")]
+        public async Task<IActionResult> AddLabel(int projectId, int id, int labelId)
+        {
+            var userId = GetUserId();
+            if (userId == null)
+                return Unauthorized();
+
+            var ticket = await _ticketService.AddLabelAsync(projectId, id, labelId, userId);
+            return ticket == null ? NotFound() : Ok(ticket);
+        }
+
+        [Authorize(Roles = "Agent,Admin")]
+        [HttpDelete("{id}/labels/{labelId}")]
+        public async Task<IActionResult> RemoveLabel(int projectId, int id, int labelId)
+        {
+            var userId = GetUserId();
+            if (userId == null)
+                return Unauthorized();
+
+            var ticket = await _ticketService.RemoveLabelAsync(projectId, id, labelId, userId);
+            return ticket == null ? NotFound() : Ok(ticket);
+        }
+
         [Authorize]
         [HttpPost]
         public async Task<IActionResult> Create(int projectId, [FromBody] CreateTicketDto dto)

@@ -58,6 +58,23 @@ namespace Tusk.Api.Tests.Integration
         }
 
         [Fact]
+        public async Task CreatingTheSameLabelAtTheSameMoment_KeepsOne()
+        {
+            var admin = await _factory.LoginAsNewUserAsync("Admin");
+
+            var responses = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ =>
+                admin.Client.PostAsJsonAsync("/api/labels", new { name = "Bug", color = 0 })));
+
+            Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Created);
+            foreach (var refused in responses.Where(response => response.StatusCode != HttpStatusCode.Created))
+            {
+                Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+                Assert.Contains("already a label with this name.", await refused.Content.ReadAsStringAsync());
+            }
+            Assert.Equal(1, await _factory.QueryAsync(db => db.Labels.CountAsync()));
+        }
+
+        [Fact]
         public async Task DemotingTwoAdminsConcurrently_AbortsOne_SoAnAdminRemains()
         {
             var adminA = await _factory.AddUserAsync("Admin");

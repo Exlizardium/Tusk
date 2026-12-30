@@ -2,6 +2,7 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { currentUserQuery } from './api/auth'
 import { commentsQuery } from './api/comments'
+import { labelsQuery } from './api/labels'
 import { projectsQuery } from './api/projects'
 import { projectTicketCountQuery, queueQuery, ticketHistoryQuery, ticketQuery } from './api/tickets'
 import { RECONNECT_DELAY, RETRY_DELAY, startLiveUpdates } from './live'
@@ -11,6 +12,7 @@ import { createTestQueryClient } from './test/render'
 const keys = {
   me: currentUserQuery.queryKey,
   projects: projectsQuery(1).queryKey,
+  labels: labelsQuery.queryKey,
   queue: queueQuery({}).queryKey,
   count: projectTicketCountQuery('1').queryKey,
   ticket7: ticketQuery('1', '7').queryKey,
@@ -75,7 +77,8 @@ describe('live updates', () => {
   it.each([
     ['TicketChanged', [7], ['queue', 'count', 'ticket7', 'history7']],
     ['CommentsChanged', [7], ['comments7']],
-    ['ProjectsChanged', [], everything.filter((name) => name !== 'me')],
+    ['ProjectsChanged', [], everything.filter((name) => name !== 'me' && name !== 'labels')],
+    ['LabelsChanged', [], ['labels', 'queue', 'count', 'ticket7', 'ticket8', 'history7', 'history8']],
   ])('reloads only what %s is about', async (name, args, expected) => {
     await connect()
 

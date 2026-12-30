@@ -23,6 +23,7 @@ export function ticket(id: number, overrides: Partial<TicketDto> = {}): TicketDt
     assignedToName: null,
     projectId: 7,
     projectName: 'Website',
+    labels: [],
     attachments: [],
     ...overrides,
   }
@@ -52,6 +53,7 @@ export function mockTickets(path: string, tickets: TicketDto[]) {
           (!searchParams.has('priority') || t.priority === Number(searchParams.get('priority'))) &&
           (searchParams.get('excludeClosed') !== 'true' || t.status !== TicketStatus.Closed) &&
           (searchParams.get('unassigned') !== 'true' || t.assignedToId === null) &&
+          (!searchParams.has('labelId') || t.labels.some(({ id }) => id === Number(searchParams.get('labelId')))) &&
           (!searchParams.has('assignedToId') || t.assignedToId === searchParams.get('assignedToId')),
       )
       const page = Number(searchParams.get('page'))

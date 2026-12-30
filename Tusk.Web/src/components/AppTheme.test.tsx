@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ColorMode, ColorTheme, RoleType, colorModeValues, colorThemeValues } from '../api/enums'
+import { ColorMode, ColorTheme, RoleType, colorModeValues, colorThemeValues, labelColorValues } from '../api/enums'
 import type { UpdateAppearanceDto } from '../api/types'
 import { readDeviceAppearance, saveDeviceAppearance } from '../appearance'
 import { createRoutes } from '../router'
@@ -176,6 +176,7 @@ describe('contrast', () => {
       [colors.barText, colors.bar],
       [colors.barText, colors.barActive],
       [palette.error.main, colors.panel],
+      ...labelColorValues.map((color) => ['#ffffff', palette.label[color]]),
     ]
 
     expect(pairs.filter(([text, behind]) => contrast(text, behind) < 4.5)).toEqual([])

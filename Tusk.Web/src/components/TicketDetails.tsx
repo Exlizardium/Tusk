@@ -12,16 +12,18 @@ import { useTicketAction } from '../api/tickets'
 import type { TicketDto } from '../api/types'
 import { formatDateTime } from '../format'
 import AssigneeAction from './AssigneeAction'
+import LabelPicker from './LabelPicker'
 import { PriorityLabel, StatusLabel } from './TicketLabels'
 
 interface TicketDetailsProps {
   ticket: TicketDto
   canManage: boolean
+  showLabels: boolean
 }
 
 const selectableStatuses = ticketStatusValues.filter((status) => status !== TicketStatus.Closed)
 
-function TicketDetails({ ticket, canManage }: TicketDetailsProps) {
+function TicketDetails({ ticket, canManage, showLabels }: TicketDetailsProps) {
   const statusId = useId()
   const priorityId = useId()
   const { mutate, error, isPending, variables } = useTicketAction()
@@ -67,6 +69,11 @@ function TicketDetails({ ticket, canManage }: TicketDetailsProps) {
         </Box>
       </Detail>
       {error && <Alert severity="error">{errorMessage(error)}</Alert>}
+      {showLabels && (
+        <Detail label="Labels">
+          <LabelPicker ticket={ticket} canManage={canManage} />
+        </Detail>
+      )}
       <Detail label="Project">
         <MuiLink component={Link} to={`/projects/${ticket.projectId}/tickets`} underline="hover">
           {ticket.projectName}
@@ -94,7 +101,7 @@ function Detail({ label, labelId, children }: { label: string; labelId?: string;
       <Typography component="dt" id={labelId} variant="caption" color="textSecondary">
         {label}
       </Typography>
-      <Typography component="dd" variant="body2" sx={{ m: 0 }}>
+      <Typography component="dd" variant="body2" sx={{ m: 0, minWidth: 0 }}>
         {children}
       </Typography>
     </Box>

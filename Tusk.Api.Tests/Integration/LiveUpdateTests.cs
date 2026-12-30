@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
+using Tusk.Api.Dtos.Labels;
 using Tusk.Api.Hubs;
 using Tusk.Api.Models;
 using Tusk.Api.Services.Implementations;
@@ -73,7 +74,7 @@ namespace Tusk.Api.Tests.Integration
             _listeners.Add(listener);
             foreach (var name in new[] { nameof(ILiveClient.TicketChanged), nameof(ILiveClient.CommentsChanged) })
                 listener.Connection.On<int>(name, id => listener.Received.Add($"{name} {id}"));
-            foreach (var name in new[] { nameof(ILiveClient.ProjectsChanged), nameof(ILiveClient.RoleChanged) })
+            foreach (var name in new[] { nameof(ILiveClient.ProjectsChanged), nameof(ILiveClient.LabelsChanged), nameof(ILiveClient.RoleChanged) })
                 listener.Connection.On(name, () => listener.Received.Add(name));
             await listener.Connection.StartAsync();
             return listener;
@@ -178,6 +179,27 @@ namespace Tusk.Api.Tests.Integration
             response.EnsureSuccessStatusCode();
             Assert.Equal("RoleChanged", agent.Next());
             Assert.Equal($"TicketChanged {mine.Id}", admin.Next());
+        }
+
+        [Fact]
+        public async Task ChangingLabels_TellsStaffOnly()
+        {
+            var staff = await ListenAsync(_agent);
+            var customer = await ListenAsync(_customer);
+
+            var created = await _admin.Client.PostAsJsonAsync("/api/labels", new { name = "Bug", color = 0 });
+            var id = (await created.Content.ReadFromJsonAsync<LabelDto>())!.Id;
+            Assert.Equal("LabelsChanged", staff.Next());
+            (await _admin.Client.PutAsJsonAsync($"/api/labels/{id}", new { name = "Bugs", color = 0 })).EnsureSuccessStatusCode();
+            Assert.Equal("LabelsChanged", staff.Next());
+            (await _agent.Client.PutAsync($"/api/projects/{_project.Id}/tickets/{_ticket.Id}/labels/{id}", null)).EnsureSuccessStatusCode();
+            Assert.Equal($"TicketChanged {_ticket.Id}", staff.Next());
+            (await _admin.Client.DeleteAsync($"/api/labels/{id}")).EnsureSuccessStatusCode();
+            Assert.Equal("LabelsChanged", staff.Next());
+
+            await RenameProjectAsync();
+            Assert.Equal($"TicketChanged {_ticket.Id}", customer.Next());
+            Assert.Equal("ProjectsChanged", customer.Next());
         }
 
         [Fact]

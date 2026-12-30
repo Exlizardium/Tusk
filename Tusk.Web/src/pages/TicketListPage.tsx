@@ -14,7 +14,7 @@ import { readPage } from '../paging'
 import { readTicketFilters, type TicketFilterValues } from '../ticketFilters'
 import { readTicketSort } from '../ticketSort'
 
-const staffFilters: TicketFilterValues = { assignedTo: undefined }
+const staffFilters: TicketFilterValues = { assignedTo: undefined, label: undefined }
 
 function TicketListPage() {
   const { projectId = '' } = useParams()

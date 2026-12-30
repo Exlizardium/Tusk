@@ -32,6 +32,10 @@ export function ticketChangeText(change: TicketChangeDto): string {
         : `closed this ticket: ${ticketCloseReasonLabels[Number(change.to) as TicketCloseReason]}`
     case TicketChangeType.Reopened:
       return 'reopened this ticket'
+    case TicketChangeType.LabelAdded:
+      return `added the label “${change.to}”`
+    case TicketChangeType.LabelRemoved:
+      return `removed the label “${change.from}”`
   }
 }
 

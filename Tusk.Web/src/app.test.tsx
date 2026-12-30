@@ -141,6 +141,8 @@ describe('when logged in', () => {
     [RoleType.Agent, '/admin/projects', false],
     [RoleType.Agent, '/admin/uploads', false],
     [RoleType.Admin, '/admin/uploads', true],
+    [RoleType.Agent, '/admin/labels', false],
+    [RoleType.Admin, '/admin/labels', true],
     [RoleType.Admin, '/queue', true],
     [RoleType.Admin, '/admin/users', true],
   ])('role %i opening %s: allowed = %s', async (role, path, allowed) => {

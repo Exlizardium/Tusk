@@ -35,6 +35,7 @@ export function startLiveUpdates(queryClient: QueryClient): () => void {
     })
     created.on('CommentsChanged', (ticketId: number) => refresh(['comments', 'list', { ticketId }]))
     created.on('ProjectsChanged', () => refresh(['projects'], ['tickets'], ['comments']))
+    created.on('LabelsChanged', () => refresh(['labels'], ['tickets']))
     created.on('RoleChanged', () => {
       refreshEverything()
       void created.stop()

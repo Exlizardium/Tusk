@@ -14,6 +14,9 @@ namespace Tusk.Api.Services.Interfaces
         Task<TicketDto?> UpdateTicketStatusAsync(int projectId, int ticketId, string userId, UpdateTicketStatusDto dto);
         Task<TicketDto?> UpdateTicketPriorityAsync(int projectId, int ticketId, string userId, UpdateTicketPriorityDto dto);
 
+        Task<TicketDto?> AddLabelAsync(int projectId, int ticketId, int labelId, string userId);
+        Task<TicketDto?> RemoveLabelAsync(int projectId, int ticketId, int labelId, string userId);
+
         Task<TicketDto?> AssignTicketAsync(int projectId, int ticketId, int expectedVersion, string userId, AssignTicketDto dto);
         Task<TicketDto?> TakeTicketAsync(int projectId, int ticketId, int expectedVersion, string userId);
         Task<TicketDto?> UnassignTicketAsync(int projectId, int ticketId, int expectedVersion, string userId);

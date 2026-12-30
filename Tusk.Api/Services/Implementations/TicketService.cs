@@ -1,8 +1,10 @@
 ﻿using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using Tusk.Api.Controllers;
 using Tusk.Api.Data;
 using Tusk.Api.Dtos.Attachments;
 using Tusk.Api.Dtos.Common;
+using Tusk.Api.Dtos.Labels;
 using Tusk.Api.Dtos.Tickets;
 using Tusk.Api.Models;
 using Tusk.Api.Models.Enums;
@@ -49,6 +51,10 @@ namespace Tusk.Api.Services.Implementations
             AssignedToName = ticket.AssignedToId == null ? null : (ticket.AssignedTo!.FirstName + " " + ticket.AssignedTo.LastName).Trim(),
             ProjectId = ticket.ProjectId,
             ProjectName = ticket.Project.Name,
+            Labels = ticket.Labels
+                .OrderBy(l => l.NormalizedName)
+                .Select(l => new LabelDto { Id = l.Id, Name = l.Name, Color = l.Color })
+                .ToList(),
             Attachments = ticket.Attachments
                 .OrderBy(a => a.CreatedAt)
                 .ThenBy(a => a.Id)
@@ -186,6 +192,9 @@ namespace Tusk.Api.Services.Implementations
             if (!string.IsNullOrEmpty(query.AssignedToId))
                 source = source.Where(t => t.AssignedToId == query.AssignedToId);
 
+            if (query.LabelId.HasValue)
+                source = source.Where(t => t.Labels.Any(l => l.Id == query.LabelId.Value));
+
             if (query.Unassigned)
                 source = source.Where(t => t.AssignedToId == null);
 
@@ -298,6 +307,42 @@ namespace Tusk.Api.Services.Implementations
 
             ticket.Priority = dto.Priority!.Value;
             ticket.UpdatedAt = DateTime.UtcNow;
+
+            return await SaveAsync(ticket, userId);
+        }
+
+        public async Task<TicketDto?> AddLabelAsync(int projectId, int ticketId, int labelId, string userId)
+        {
+            var ticket = await LocateTicketAsync(projectId, ticketId);
+            if (ticket == null) return null;
+
+            var label = await _context.Labels.FindAsync(labelId)
+                ?? throw new KeyNotFoundException(LabelsController.MissingMessage);
+
+            await _context.Entry(ticket).Collection(t => t.Labels).LoadAsync();
+            if (!ticket.Labels.Contains(label))
+            {
+                ticket.Labels.Add(label);
+                _context.TicketChanges.Add(
+                    TicketChange.Create(ticketId, userId, TicketChangeType.LabelAdded, null, label.Name));
+            }
+
+            return await SaveAsync(ticket, userId);
+        }
+
+        public async Task<TicketDto?> RemoveLabelAsync(int projectId, int ticketId, int labelId, string userId)
+        {
+            var ticket = await LocateTicketAsync(projectId, ticketId);
+            if (ticket == null) return null;
+
+            await _context.Entry(ticket).Collection(t => t.Labels).LoadAsync();
+            var label = ticket.Labels.FirstOrDefault(l => l.Id == labelId);
+            if (label != null)
+            {
+                ticket.Labels.Remove(label);
+                _context.TicketChanges.Add(
+                    TicketChange.Create(ticketId, userId, TicketChangeType.LabelRemoved, label.Name, null));
+            }
 
             return await SaveAsync(ticket, userId);
         }

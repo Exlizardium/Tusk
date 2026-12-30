@@ -13,6 +13,7 @@ namespace Tusk.Api.Data
         public DbSet<Ticket> Tickets { get; set; } = null!;
         public DbSet<Comment> Comments { get; set; } = null!;
         public DbSet<Project> Projects { get; set; } = null!;
+        public DbSet<Label> Labels { get; set; } = null!;
         public DbSet<TicketChange> TicketChanges { get; set; } = null!;
         public DbSet<Attachment> Attachments { get; set; } = null!;
 
@@ -122,6 +123,22 @@ namespace Tusk.Api.Data
                     .WithMany()
                     .HasForeignKey(c => c.UserId)
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            builder.Entity<Label>(entity =>
+            {
+                entity.Property(l => l.Name)
+                    .HasMaxLength(Label.MaxNameLength);
+
+                entity.Property(l => l.NormalizedName)
+                    .HasMaxLength(Label.MaxNameLength);
+
+                entity.HasIndex(l => l.NormalizedName)
+                    .IsUnique();
+
+                entity.HasMany(l => l.Tickets)
+                    .WithMany(t => t.Labels)
+                    .UsingEntity(join => join.ToTable("TicketLabels"));
             });
 
             builder.Entity<TicketChange>(entity =>

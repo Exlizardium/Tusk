@@ -1,5 +1,6 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
+import { labelsQuery } from './labels'
 import { NOT_CLOSED, UNASSIGNED, type TicketFilterValues } from '../ticketFilters'
 import type { TicketSort } from '../ticketSort'
 import type {
@@ -18,13 +19,14 @@ const PAGE_SIZE = 20
 
 type TicketListParams = TicketFilterValues & { page?: number; sort?: TicketSort }
 
-function toQueryString({ page = 1, status, priority, assignedTo, sort }: TicketListParams): string {
+function toQueryString({ page = 1, status, priority, assignedTo, label, sort }: TicketListParams): string {
   const search = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) })
   if (status === NOT_CLOSED) search.set('excludeClosed', 'true')
   else if (status !== undefined) search.set('status', String(status))
   if (priority !== undefined) search.set('priority', String(priority))
   if (assignedTo === UNASSIGNED) search.set('unassigned', 'true')
   else if (assignedTo !== undefined) search.set('assignedToId', assignedTo)
+  if (label !== undefined) search.set('labelId', String(label))
   if (sort) search.set('sortBy', sort.column)
   if (sort?.descending) search.set('descending', 'true')
   return search.toString()
@@ -107,6 +109,23 @@ export function useTicketAction() {
       api.put<TicketDto>(`${ticketPath(String(ticket.projectId), String(ticket.id))}/${action}`, body),
     onSuccess: useStoreTicket(),
     onError: () => void queryClient.invalidateQueries({ queryKey: ['tickets'] }),
+  })
+}
+
+export function useToggleLabel({ projectId, id }: TicketDto) {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    scope: { id: `ticket-labels-${id}` },
+    mutationFn: ({ labelId, isOn }: { labelId: number; isOn: boolean }) => {
+      const path = `${ticketPath(String(projectId), String(id))}/labels/${labelId}` as const
+      return isOn ? api.put<TicketDto>(path) : api.delete<TicketDto>(path)
+    },
+    onSuccess: useStoreTicket(),
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: ['tickets'] })
+      void queryClient.invalidateQueries({ queryKey: labelsQuery.queryKey })
+    },
   })
 }
 

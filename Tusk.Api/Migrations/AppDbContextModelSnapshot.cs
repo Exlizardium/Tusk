@@ -22,6 +22,21 @@ namespace Tusk.Api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("LabelTicket", b =>
+                {
+                    b.Property<int>("LabelsId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TicketsId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("LabelsId", "TicketsId");
+
+                    b.HasIndex("TicketsId");
+
+                    b.ToTable("TicketLabels", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -311,6 +326,35 @@ namespace Tusk.Api.Migrations
                     b.ToTable("Comments");
                 });
 
+            modelBuilder.Entity("Tusk.Api.Models.Label", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Color")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("Labels");
+                });
+
             modelBuilder.Entity("Tusk.Api.Models.Project", b =>
                 {
                     b.Property<int>("Id")
@@ -447,6 +491,21 @@ namespace Tusk.Api.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("TicketChanges");
+                });
+
+            modelBuilder.Entity("LabelTicket", b =>
+                {
+                    b.HasOne("Tusk.Api.Models.Label", null)
+                        .WithMany()
+                        .HasForeignKey("LabelsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Tusk.Api.Models.Ticket", null)
+                        .WithMany()
+                        .HasForeignKey("TicketsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>

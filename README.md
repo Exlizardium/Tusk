@@ -82,8 +82,8 @@ To send real email, set the `EMAIL_*` variables to your provider's SMTP details;
 | Role | Can |
 |---|---|
 | Customer | File tickets, see, comment on, close and reopen their own tickets |
-| Agent | Work on any ticket: take, assign, change status and priority |
-| Admin | Everything an agent can, plus take over a colleague's ticket, manage projects and user roles |
+| Agent | Work on any ticket: take, assign, label, change status and priority |
+| Admin | Everything an agent can, plus take over a colleague's ticket, manage projects, labels and user roles |
 
 New users always register as **Customer** and can log in once they have confirmed their email. An admin can change a user's role under **Admin > Users** (each user has exactly one role; the last admin can't be demoted). A role change applies at once. Logins last 60 minutes; setting a new password ends them on all devices.
 
@@ -118,6 +118,7 @@ Outside local development the cookie is marked `Secure`, so it needs HTTPS. Set 
 | My tickets | `GET /api/tickets/mine`, `GET /api/tickets/assigned` |
 | Staff queue | `GET /api/tickets` (all projects, oldest first; `?unassigned=true` for tickets nobody has taken, `?excludeClosed=true` to leave out closed ones) |
 | Sorting, all ticket lists | `?sortBy=priority&descending=true`; columns: `title`, `status`, `priority`, `project`, `customer`, `assignedTo`, `created` |
+| Labels (staff only) | `/api/labels` (only admins can change the list), `PUT` and `DELETE /api/projects/{projectId}/tickets/{id}/labels/{labelId}`; filter any ticket list with `?labelId=` |
 | Comments | `/api/tickets/{ticketId}/comments` |
 | Assignable users | `GET /api/users/assignable` (agents and admins, staff only) |
 | Attachments | `POST /api/attachments` (form field `file`), `GET /api/attachments/{id}`, `DELETE /api/attachments/{id}` (only before it's used) |

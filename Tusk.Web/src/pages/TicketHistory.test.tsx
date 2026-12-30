@@ -80,6 +80,8 @@ describe('ticketChangeText', () => {
     [change(TicketChangeType.Closed, { to: '2' }), "closed this ticket: Won't fix"],
     [change(TicketChangeType.Closed), 'closed this ticket'],
     [change(TicketChangeType.Reopened), 'reopened this ticket'],
+    [change(TicketChangeType.LabelAdded, { to: 'Bug' }), 'added the label “Bug”'],
+    [change(TicketChangeType.LabelRemoved, { from: 'Bug' }), 'removed the label “Bug”'],
   ])('%#: %s', (entry, text) => {
     expect(ticketChangeText(entry)).toBe(text)
   })
