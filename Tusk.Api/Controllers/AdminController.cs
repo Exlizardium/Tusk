@@ -35,7 +35,7 @@ namespace Tusk.Api.Controllers
             var user = await _userManager.FindByIdAsync(userId);
             if (user == null)
             {
-                return NotFound("User not found");
+                return NotFound("This user no longer exists.");
             }
 
             var roleName = dto.Role!.Value.ToString();
@@ -53,7 +53,7 @@ namespace Tusk.Api.Controllers
             if (currentRoles.Contains("Admin") && roleName != "Admin"
                 && (await _userManager.GetUsersInRoleAsync("Admin")).Count == 1)
             {
-                return Conflict("Cannot demote the last Admin");
+                return Conflict("This is the only admin. Make someone else an admin first.");
             }
 
             var removed = await _userManager.RemoveFromRolesAsync(user, currentRoles);
@@ -68,16 +68,58 @@ namespace Tusk.Api.Controllers
                 return BadRequest(added.Errors);
             }
 
+            if (dto.Role == RoleType.Customer)
+                await ReturnTicketsToQueueAsync(userId);
+
             await transaction.CommitAsync();
 
             return Ok(new UserWithRoleDto
             {
                 Id = user.Id,
-                FullName = $"{user.FirstName} {user.LastName}",
+                FullName = $"{user.FirstName} {user.LastName}".Trim(),
                 Email = user.Email!,
                 Role = dto.Role
             });
         }
+
+        private async Task ReturnTicketsToQueueAsync(string userId)
+        {
+            await _context.Tickets
+                .Where(t => t.AssignedToId == userId && t.Status != TicketStatus.Closed)
+                .ExecuteUpdateAsync(ticket => ticket
+                    .SetProperty(t => t.AssignedToId, (string?)null)
+                    .SetProperty(t => t.UpdatedAt, DateTime.UtcNow)
+                    .SetProperty(t => t.Version, t => t.Version + 1));
+        }
+
+        private IQueryable<ApplicationUser> FindUsers(UserQueryParams query)
+        {
+            var users = _userManager.Users;
+
+            if (!string.IsNullOrWhiteSpace(query.Search))
+            {
+                var search = query.Search.Trim().ToLowerInvariant();
+                users = users.Where(u =>
+                    (u.FirstName + " " + u.LastName).ToLower().Contains(search) || u.Email!.ToLower().Contains(search));
+            }
+
+            if (query.Role is { } role)
+            {
+                var roleName = role.ToString();
+                var higherRoleNames = Enum.GetValues<RoleType>().Where(r => r > role).Select(r => r.ToString()).ToList();
+                users = users.Where(u =>
+                    UserIdsInRoles(new List<string> { roleName }).Contains(u.Id)
+                    && !UserIdsInRoles(higherRoleNames).Contains(u.Id));
+            }
+
+            return users;
+        }
+
+        private IQueryable<string> UserIdsInRoles(List<string> roleNames) =>
+            from userRole in _context.UserRoles
+            join role in _context.Roles on userRole.RoleId equals role.Id
+            where roleNames.Contains(role.Name!)
+            select userRole.UserId;
 
         [HttpGet("users-with-roles")]
         public async Task<IActionResult> GetUsersWithRoles([FromQuery] UserQueryParams query)
@@ -85,9 +127,10 @@ namespace Tusk.Api.Controllers
             var page = Math.Max(1, query.Page);
             var pageSize = Math.Clamp(query.PageSize, 1, 100);
 
-            var totalCount = await _userManager.Users.CountAsync();
+            var matches = FindUsers(query);
+            var totalCount = await matches.CountAsync();
 
-            var users = await _userManager.Users
+            var users = await matches
                 .OrderBy(u => u.Email)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
@@ -108,7 +151,7 @@ namespace Tusk.Api.Controllers
             var usersWithRoles = users.Select(user => new UserWithRoleDto
             {
                 Id = user.Id,
-                FullName = $"{user.FirstName} {user.LastName}",
+                FullName = $"{user.FirstName} {user.LastName}".Trim(),
                 Email = user.Email!,
                 Role = highestRoleByUserId.TryGetValue(user.Id, out var role) ? role : null
             }).ToList();

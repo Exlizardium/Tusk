@@ -49,6 +49,15 @@ export const assignedTicketsQuery = (params: TicketListParams) =>
 
 const projectTicketsPath = (projectId: string) => `/api/projects/${encodeURIComponent(projectId)}/tickets` as const
 
+export const projectTicketCountQuery = (projectId: string) =>
+  queryOptions({
+    queryKey: ['tickets', 'count', { projectId }],
+    queryFn: ({ signal }) =>
+      api.get<PagedResultDto<TicketDto>>(`${projectTicketsPath(projectId)}?pageSize=1`, { signal }),
+    select: ({ totalCount }) => totalCount,
+    gcTime: 0,
+  })
+
 const ticketPath = (projectId: string, ticketId: string) =>
   `${projectTicketsPath(projectId)}/${encodeURIComponent(ticketId)}` as const
 

@@ -150,6 +150,42 @@ namespace Tusk.Api.Tests.Integration
         }
 
         [Fact]
+        public async Task ProjectForms_ExplainProblemsInPlainWords()
+        {
+            var admin = await _factory.LoginAsNewUserAsync("Admin");
+            var project = await _factory.SeedProjectAsync(admin.Id);
+            var tooLong = new { name = new string('n', 201), description = new string('d', 251), version = 1 };
+
+            foreach (var (body, expected) in new (object, string[])[]
+                     {
+                         (new { name = " ", version = 1 }, ["Enter a name."]),
+                         (tooLong, ["Use at most 200 characters.", "Use at most 250 characters."])
+                     })
+            {
+                var create = await (await admin.Client.PostAsJsonAsync("/api/projects", body)).Content.ReadAsStringAsync();
+                var edit = await (await admin.Client.PutAsJsonAsync($"/api/projects/{project.Id}", body)).Content.ReadAsStringAsync();
+
+                Assert.All(expected, message => Assert.Contains(message, create));
+                Assert.All(expected, message => Assert.Contains(message, edit));
+            }
+        }
+
+        [Fact]
+        public async Task ChangingADeletedProject_SaysItNoLongerExists()
+        {
+            var admin = await _factory.LoginAsNewUserAsync("Admin");
+
+            var edit = await admin.Client.PutAsJsonAsync("/api/projects/999", new { name = "Alpha", version = 1 });
+            var delete = await admin.Client.DeleteAsync("/api/projects/999");
+
+            foreach (var response in new[] { edit, delete })
+            {
+                Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+                Assert.Equal("This project no longer exists.", await response.Content.ReadAsStringAsync());
+            }
+        }
+
+        [Fact]
         public async Task CommentForms_ExplainProblemsInPlainWords()
         {
             var admin = await _factory.AddUserAsync("Admin");

@@ -5,6 +5,7 @@ import Loading from './components/Loading'
 import PageContainer from './components/PageContainer'
 import RequireRole from './components/RequireRole'
 import { requireLoggedOut, requireLogin } from './guards'
+import AdminLayout from './layouts/AdminLayout'
 import AppLayout from './layouts/AppLayout'
 import AuthLayout from './layouts/AuthLayout'
 import AdminProjectsPage from './pages/AdminProjectsPage'
@@ -65,8 +66,13 @@ export const createRoutes = (queryClient: QueryClient): RouteObject[] => [
                 element: <RequireRole minimum={RoleType.Admin} />,
                 children: [
                   { index: true, loader: () => redirect('/admin/projects') },
-                  { path: 'projects', Component: AdminProjectsPage },
-                  { path: 'users', Component: AdminUsersPage },
+                  {
+                    Component: AdminLayout,
+                    children: [
+                      { path: 'projects', Component: AdminProjectsPage },
+                      { path: 'users', Component: AdminUsersPage },
+                    ],
+                  },
                 ],
               },
               { path: '*', Component: NotFoundPage },

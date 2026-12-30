@@ -1,4 +1,5 @@
 import type { TicketDto } from './api/types'
+import { mergeFields } from './mergeFields'
 
 export interface TicketContent {
   title: string
@@ -20,18 +21,9 @@ export const isSameContent = (a: TicketContent, b: TicketContent) =>
   a.title === b.title && a.description === b.description && a.attachmentIds.join() === b.attachmentIds.join()
 
 export function mergeTicketEdit(base: TicketContent, mine: TicketContent, theirs: TicketContent) {
-  const isChangedByMe = (field: ConflictField) => mine[field] !== base[field]
-  const isChangedByThem = (field: ConflictField) => theirs[field] !== base[field]
-
-  const conflicts = textFields.filter(
-    (field) => isChangedByMe(field) && isChangedByThem(field) && mine[field] !== theirs[field],
-  )
-  const merged: TicketContent = {
-    title: isChangedByMe('title') ? mine.title : theirs.title,
-    description: isChangedByMe('description') ? mine.description : theirs.description,
-    attachmentIds: mergeFiles(base.attachmentIds, mine.attachmentIds, theirs.attachmentIds),
-  }
-  return { merged, conflicts }
+  const { merged, conflicts } = mergeFields(textFields, base, mine, theirs)
+  const attachmentIds = mergeFiles(base.attachmentIds, mine.attachmentIds, theirs.attachmentIds)
+  return { merged: { ...merged, attachmentIds }, conflicts }
 }
 
 function mergeFiles(base: string[], mine: string[], theirs: string[]): string[] {

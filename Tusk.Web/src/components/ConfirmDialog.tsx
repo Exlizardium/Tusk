@@ -8,6 +8,7 @@ interface ConfirmDialogProps {
   text: string
   keepLabel: string
   confirmLabel: string
+  confirmColor?: 'error' | 'primary'
   error?: unknown
   loading?: boolean
   onKeep: () => void
@@ -20,6 +21,7 @@ function ConfirmDialog({
   text,
   keepLabel,
   confirmLabel,
+  confirmColor = 'error',
   error,
   loading,
   onKeep,
@@ -42,7 +44,7 @@ function ConfirmDialog({
         <Button onClick={onKeep} autoFocus>
           {keepLabel}
         </Button>
-        <Button onClick={onConfirm} color="error" loading={loading}>
+        <Button onClick={onConfirm} color={confirmColor} loading={loading}>
           {confirmLabel}
         </Button>
       </DialogActions>

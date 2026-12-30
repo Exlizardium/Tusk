@@ -8,6 +8,8 @@ using Npgsql;
 using Tusk.Api.Controllers;
 using Tusk.Api.Data;
 using Tusk.Api.Models;
+using Tusk.Api.Dtos.Admin;
+using Tusk.Api.Dtos.Common;
 using Tusk.Api.Dtos.Projects;
 using Tusk.Api.Tests.Infrastructure;
 
@@ -116,6 +118,7 @@ namespace Tusk.Api.Tests.Integration
             Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
             var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
             Assert.Equal(409, problem!.Status);
+            Assert.Equal("There's already a project with this name.", problem.Title);
             Assert.Equal(1, await _factory.QueryAsync(db => db.Projects.CountAsync()));
         }
 
@@ -131,6 +134,34 @@ namespace Tusk.Api.Tests.Integration
             Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
             var stored = await _factory.QueryAsync(db => db.Projects.SingleAsync(p => p.Id == beta.Id));
             Assert.Equal("Beta", stored.Name);
+        }
+
+        [Theory]
+        [InlineData("search=CUSTOMER%20t", 1)]
+        [InlineData("search=%25", 0)]
+        [InlineData("role=0", 1)]
+        public async Task GetUsers_SearchesOnPostgres(string query, int expectedCount)
+        {
+            var admin = await _factory.LoginAsNewUserAsync("Admin");
+            await _factory.AddUserAsync("Customer");
+
+            var page = await admin.Client.GetFromJsonAsync<PagedResultDto<UserWithRoleDto>>($"/api/admin/users-with-roles?{query}");
+
+            Assert.Equal(expectedCount, page!.TotalCount);
+        }
+
+        [Fact]
+        public async Task SetRole_ReleasesTickets_WhenAgentBecomesCustomer()
+        {
+            var admin = await _factory.LoginAsNewUserAsync("Admin");
+            var agent = await _factory.AddUserAsync("Agent");
+            var project = await _factory.SeedProjectAsync(admin.Id);
+            await _factory.SeedTicketAsync(project.Id, admin.Id, assignedToId: agent.Id);
+
+            var response = await admin.Client.PutAsJsonAsync($"/api/admin/users/{agent.Id}/role", new { role = 0 });
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Null(await _factory.QueryAsync(db => db.Tickets.Select(t => t.AssignedToId).SingleAsync()));
         }
     }
 }

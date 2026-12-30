@@ -58,13 +58,13 @@ namespace Tusk.Api.Controllers
         public async Task<IActionResult> UpdateProject(int id, [FromBody] UpdateProjectDto dto)
         {
             var existing = await _projectService.GetProjectByIdAsync(id);
-            if (existing == null) return NotFound();
+            if (existing == null) return NotFound("This project no longer exists.");
 
             if (existing.Version != dto.Version)
                 return Conflict(existing);
 
             var updatedProject = await _projectService.UpdateProjectAsync(id, dto);
-            if (updatedProject == null) return NotFound();
+            if (updatedProject == null) return NotFound("This project no longer exists.");
             return Ok(updatedProject);
         }
 
@@ -73,7 +73,7 @@ namespace Tusk.Api.Controllers
         public async Task<IActionResult> DeleteProject(int id)
         {
             var deleted = await _projectService.DeleteProjectAsync(id);
-            if (!deleted) return NotFound();
+            if (!deleted) return NotFound("This project no longer exists.");
 
             return NoContent();
         }

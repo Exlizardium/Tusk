@@ -67,6 +67,58 @@ namespace Tusk.Api.Tests.Integration
             Assert.Equal(RoleType.Agent, roleById[legacyAgent.Id]);
         }
 
+        [Theory]
+        [InlineData("Agent")]
+        [InlineData("Admin")]
+        public async Task SetRole_ReturnsUnfinishedTicketsToTheQueue_WhenStaffBecomesCustomer(string currentRole)
+        {
+            var admin = await _factory.LoginAsNewUserAsync("Admin");
+            var staff = await _factory.AddUserAsync(currentRole);
+            var colleague = await _factory.AddUserAsync("Agent");
+            var project = await _factory.SeedProjectAsync(admin.Id);
+            var inProgress = await SeedAssignedTicketAsync(project.Id, admin.Id, staff.Id, TicketStatus.InProgress);
+            var closed = await SeedAssignedTicketAsync(project.Id, admin.Id, staff.Id, TicketStatus.Closed);
+            var colleagues = await SeedAssignedTicketAsync(project.Id, admin.Id, colleague.Id, TicketStatus.InProgress);
+
+            var response = await admin.Client.PutAsJsonAsync(RoleUrl(staff.Id), To(RoleType.Customer));
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var tickets = await _factory.QueryAsync(db => db.Tickets.ToDictionaryAsync(t => t.Id));
+            Assert.Null(tickets[inProgress.Id].AssignedToId);
+            Assert.Equal(TicketStatus.InProgress, tickets[inProgress.Id].Status);
+            Assert.Equal(inProgress.Version + 1, tickets[inProgress.Id].Version);
+            Assert.NotNull(tickets[inProgress.Id].UpdatedAt);
+            Assert.Equal(staff.Id, tickets[closed.Id].AssignedToId);
+            Assert.Equal(colleague.Id, tickets[colleagues.Id].AssignedToId);
+        }
+
+        [Theory]
+        [InlineData("Admin", RoleType.Agent)]
+        [InlineData("Agent", RoleType.Admin)]
+        public async Task SetRole_KeepsTicketsAssigned_WhenUserStaysStaff(string currentRole, RoleType newRole)
+        {
+            var admin = await _factory.LoginAsNewUserAsync("Admin");
+            var staff = await _factory.AddUserAsync(currentRole);
+            var project = await _factory.SeedProjectAsync(admin.Id);
+            await SeedAssignedTicketAsync(project.Id, admin.Id, staff.Id, TicketStatus.InProgress);
+
+            await admin.Client.PutAsJsonAsync(RoleUrl(staff.Id), To(newRole));
+
+            Assert.Equal(staff.Id, await _factory.QueryAsync(db => db.Tickets.Select(t => t.AssignedToId).SingleAsync()));
+        }
+
+        private Task<Ticket> SeedAssignedTicketAsync(int projectId, string customerId, string assignedToId, TicketStatus status) =>
+            _factory.SeedAsync(new Ticket
+            {
+                Title = "Ticket",
+                Status = status,
+                Priority = TicketPriority.Medium,
+                CustomerId = customerId,
+                AssignedToId = assignedToId,
+                ProjectId = projectId,
+                CreatedAt = DateTime.UtcNow
+            });
+
         [Fact]
         public async Task SetRole_Returns409_WhenDemotingTheLastAdmin()
         {

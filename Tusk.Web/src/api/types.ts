@@ -43,7 +43,10 @@ export interface SetUserRoleDto {
   role: RoleType
 }
 
-export type UserQueryParams = PageQueryParams
+export interface UserQueryParams extends PageQueryParams {
+  search?: string
+  role?: RoleType
+}
 
 export interface ProjectDto {
   id: number

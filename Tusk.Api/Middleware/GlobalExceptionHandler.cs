@@ -26,6 +26,8 @@ namespace Tusk.Api.Middleware
                     (StatusCodes.Status409Conflict, "The resource was modified by someone else. Reload it and try again."),
                 _ when HasPostgresError(exception, PostgresErrorCodes.SerializationFailure) =>
                     (StatusCodes.Status409Conflict, "The request conflicted with a concurrent change. Try again."),
+                DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_Projects_Name" } } =>
+                    (StatusCodes.Status409Conflict, "There's already a project with this name."),
                 DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } =>
                     (StatusCodes.Status409Conflict, "A resource with the same identifying value already exists."),
                 _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred.")
