@@ -5,6 +5,7 @@ using Tusk.Api.Controllers;
 using Tusk.Api.Data;
 using Tusk.Api.Middleware;
 using Tusk.Api.Models;
+using Tusk.Api.Services;
 using Tusk.Api.Services.Interfaces;
 using Tusk.Api.Services.Implementations;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -66,6 +67,14 @@ builder.Services.AddScoped<ICommentService, CommentService>();
 builder.Services.AddScoped<IAttachmentService, AttachmentService>();
 builder.Services.AddSingleton<IFileStorage, LocalFileStorage>();
 builder.Services.AddHostedService<AttachmentCleanupWorker>();
+
+builder.Services.AddOptions<EmailOptions>()
+    .BindConfiguration(EmailOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
+builder.Services.AddSingleton<IEmailQueue, EmailQueue>();
+builder.Services.AddHostedService<EmailWorker>();
 
 builder.Services.AddHealthChecks();
 

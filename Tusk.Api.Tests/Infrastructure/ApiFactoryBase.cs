@@ -11,6 +11,7 @@ using Tusk.Api.Data;
 using Tusk.Api.Dtos.Auth;
 using Tusk.Api.Models;
 using Tusk.Api.Models.Enums;
+using Tusk.Api.Services.Interfaces;
 
 namespace Tusk.Api.Tests.Infrastructure
 {
@@ -22,6 +23,8 @@ namespace Tusk.Api.Tests.Infrastructure
 
         public string AttachmentsPath { get; } = Path.Combine(Path.GetTempPath(), $"tusk-tests-{Guid.NewGuid():N}");
 
+        public RecordingEmailSender Emails { get; } = new();
+
         protected abstract void ConfigureDatabase(DbContextOptionsBuilder options);
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -30,9 +33,14 @@ namespace Tusk.Api.Tests.Infrastructure
             builder.UseSetting("Jwt:Key", "integration-tests-only-signing-key-0123456789abcdefghijklmnopqrstuvwxyz");
 
             builder.UseSetting("Attachments:Path", AttachmentsPath);
+            builder.UseSetting("Email:Host", "mail.invalid");
+            builder.UseSetting("Email:From", "tusk@test.local");
+            builder.UseSetting("Email:RetryDelay", "00:00:00");
 
             builder.ConfigureServices(services =>
             {
+                services.RemoveAll<IEmailSender>();
+                services.AddSingleton<IEmailSender>(Emails);
                 services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
                 services.RemoveAll<DbContextOptions<AppDbContext>>();
                 services.AddDbContext<AppDbContext>(ConfigureDatabase);

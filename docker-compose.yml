@@ -44,6 +44,12 @@ services:
       Cors__AllowedOrigins__0: http://localhost:5173
       Attachments__Path: /data/attachments
       DataProtection__KeysPath: /data/keys
+      Email__Host: ${EMAIL_HOST:-mailpit}
+      Email__Port: ${EMAIL_PORT:-1025}
+      Email__Security: ${EMAIL_SECURITY:-None}
+      Email__UserName: ${EMAIL_USERNAME:-}
+      Email__Password: ${EMAIL_PASSWORD:-}
+      Email__From: ${EMAIL_FROM:-tusk@example.com}
     volumes:
       - attachments-data:/data/attachments
       - keys-data:/data/keys
@@ -54,6 +60,12 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  mailpit:
+    image: axllent/mailpit:v1.35
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
 
   web:
     build: ./Tusk.Web

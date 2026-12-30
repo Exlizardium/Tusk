@@ -19,14 +19,14 @@ To stop it: `docker compose down` (add `-v` to also delete the database and all 
 
 ## Running locally for development
 
-For day-to-day development you can run the API and the frontend yourself and keep only the database in Docker.
+For day-to-day development you can run the API and the frontend yourself and keep only the database and the test mailbox in Docker.
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), [Node.js 24](https://nodejs.org/) and a `.env` file (see above).
 
-1. Start the database and apply migrations:
+1. Start the database, apply migrations and start the [test mailbox](#email):
 
    ```sh
-   docker compose up -d migrate
+   docker compose up -d migrate mailpit
    ```
 
 2. Set the API's secrets (once). Use the same password as in `.env`:
@@ -64,6 +64,13 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), [Node.js 24](
 | `POSTGRES_PASSWORD` | Database password |
 | `JWT_KEY` | Secret used to sign login tokens, at least 32 characters |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Optional. Creates the first admin on startup (see below) |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_SECURITY`, `EMAIL_USERNAME`, `EMAIL_PASSWORD`, `EMAIL_FROM` | Optional. Your mail provider, for sending real email (see below) |
+
+### Email
+
+By default no email leaves your computer. [Mailpit](https://mailpit.axllent.org/) catches every message and shows it at `http://localhost:8025`.
+
+To send real email, set the `EMAIL_*` variables to your provider's SMTP details; `.env.example` has an example. `EMAIL_SECURITY` is `StartTls` (usually port 587) or `SslOnConnect` (usually port 465). If a setting is wrong, the API refuses to start and says why.
 
 ## Roles
 
@@ -124,6 +131,6 @@ See Swagger UI for the full list, request bodies and responses.
 dotnet test Tusk.slnx
 ```
 
-Docker must be running: some tests start a temporary PostgreSQL container.
+Docker must be running: some tests start a temporary PostgreSQL or Mailpit container.
 
 For the frontend, run `npm test` in `Tusk.Web`.
