@@ -53,6 +53,20 @@ services:
       timeout: 3s
       retries: 10
 
+  web:
+    build: ./Tusk.Web
+    image: tusk-web
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "3000:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   attachments-data:
   postgres-data:

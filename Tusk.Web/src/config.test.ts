@@ -18,6 +18,14 @@ describe('config', () => {
     expect(API_URL).toBe('http://localhost:5054')
   })
 
+  it('uses the address the app is served from when VITE_API_URL is /', async () => {
+    vi.stubEnv('VITE_API_URL', '/')
+
+    const { API_URL } = await loadConfig()
+
+    expect(API_URL).toBe('')
+  })
+
   it('throws when VITE_API_URL is missing', async () => {
     vi.stubEnv('VITE_API_URL', '')
 

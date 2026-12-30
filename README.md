@@ -1,8 +1,8 @@
 # Tusk
 
-A simple helpdesk / ticket tracker API. Customers file tickets in projects, agents work on them, admins manage projects and users.
+A simple helpdesk / ticket tracker. Customers file tickets in projects, agents work on them, admins manage projects and users.
 
-Built with ASP.NET Core 10, EF Core, PostgreSQL and JWT authentication.
+Built with ASP.NET Core 10, EF Core and PostgreSQL, with a React and TypeScript frontend.
 
 ## Quick start (Docker)
 
@@ -13,15 +13,15 @@ cp .env.example .env    # then fill in the values
 docker compose up -d --build
 ```
 
-The API is now running at `http://localhost:8080`. Database migrations are applied automatically on startup.
+Open `http://localhost:3000` and register, or [create an admin](#creating-the-first-admin) first. Database migrations are applied automatically on startup. The API is also available directly at `http://localhost:8080`.
 
 To stop it: `docker compose down` (add `-v` to also delete the database and all uploaded files).
 
-## Running locally with .NET
+## Running locally for development
 
-For day-to-day development you can run the API with `dotnet` and keep only the database in Docker.
+For day-to-day development you can run the API and the frontend yourself and keep only the database in Docker.
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and a `.env` file (see above).
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), [Node.js 24](https://nodejs.org/) and a `.env` file (see above).
 
 1. Start the database and apply migrations:
 
@@ -42,7 +42,17 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) and a `.env` f
    dotnet run --project Tusk.Api
    ```
 
-The API runs at `http://localhost:5054`, with Swagger UI at `http://localhost:5054/swagger`.
+   It runs at `http://localhost:5054`, with Swagger UI at `http://localhost:5054/swagger`.
+
+4. Run the frontend in a second terminal:
+
+   ```sh
+   cd Tusk.Web
+   npm ci
+   npm run dev
+   ```
+
+   Open `http://localhost:5173` (not `127.0.0.1`, or the login cookie won't work). To use the API from Docker instead, put `VITE_API_URL=http://localhost:8080` in `Tusk.Web/.env.development.local`.
 
 ## Configuration
 
@@ -63,7 +73,7 @@ The API runs at `http://localhost:5054`, with Swagger UI at `http://localhost:50
 | Agent | Work on any ticket: take, assign, change status and priority |
 | Admin | Everything an agent can, plus take over a colleague's ticket, manage projects and user roles |
 
-New users always register as **Customer**. An admin can change a user's role via `PUT /api/admin/users/{userId}/role` (each user has exactly one role; the last admin can't be demoted). A role change applies once the user logs in again, as login tokens are valid for 60 minutes.
+New users always register as **Customer**. An admin can change a user's role under **Admin > Users** (each user has exactly one role; the last admin can't be demoted). A role change applies once the user logs in again, as login tokens are valid for 60 minutes.
 
 ### Creating the first admin
 
@@ -115,3 +125,5 @@ dotnet test Tusk.slnx
 ```
 
 Docker must be running: some tests start a temporary PostgreSQL container.
+
+For the frontend, run `npm test` in `Tusk.Web`.
