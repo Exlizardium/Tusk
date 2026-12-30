@@ -28,7 +28,7 @@ namespace Tusk.Api.Tests.Services
             TicketDto created;
             await using (var context = _db.CreateContext())
             {
-                created = await new TicketService(context).CreateTicketAsync(
+                created = await new TicketService(context, new NoLiveUpdates()).CreateTicketAsync(
                     project.Id,
                     new CreateTicketDto { Title = "Broken", Description = "Details", Priority = TicketPriority.High },
                     customer.Id);
@@ -51,7 +51,7 @@ namespace Tusk.Api.Tests.Services
 
             await using var context = _db.CreateContext();
             await Assert.ThrowsAsync<KeyNotFoundException>(() =>
-                new TicketService(context).CreateTicketAsync(999, new CreateTicketDto { Title = "Broken", Priority = TicketPriority.High }, customer.Id));
+                new TicketService(context, new NoLiveUpdates()).CreateTicketAsync(999, new CreateTicketDto { Title = "Broken", Priority = TicketPriority.High }, customer.Id));
         }
 
         [Fact]
@@ -62,7 +62,7 @@ namespace Tusk.Api.Tests.Services
             var ticket = await _db.AddTicketAsync(project.Id, customer.Id, "Broken");
 
             await using var context = _db.CreateContext();
-            var result = await new TicketService(context).GetTicketByIdAsync(project.Id, ticket.Id);
+            var result = await new TicketService(context, new NoLiveUpdates()).GetTicketByIdAsync(project.Id, ticket.Id);
 
             Assert.NotNull(result);
             Assert.Equal("Broken", result.Title);
@@ -76,7 +76,7 @@ namespace Tusk.Api.Tests.Services
             var project = await _db.AddProjectAsync("Alpha", customer.Id);
 
             await using var context = _db.CreateContext();
-            Assert.Null(await new TicketService(context).GetTicketByIdAsync(project.Id, 999));
+            Assert.Null(await new TicketService(context, new NoLiveUpdates()).GetTicketByIdAsync(project.Id, 999));
         }
 
         [Theory]
@@ -99,7 +99,7 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                var service = new TicketService(context);
+                var service = new TicketService(context, new NoLiveUpdates());
                 var wrongProjectId = otherProject.Id;
 
                 var result = operation switch
@@ -140,7 +140,7 @@ namespace Tusk.Api.Tests.Services
             TicketDto? returned;
             await using (var context = _db.CreateContext())
             {
-                returned = await new TicketService(context).CloseTicketAsync(
+                returned = await new TicketService(context, new NoLiveUpdates()).CloseTicketAsync(
                     project.Id, ticket.Id, agent.Id, new CloseTicketDto { Reason = TicketCloseReason.Duplicate });
             }
 
@@ -168,14 +168,14 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                await new TicketService(context).CloseTicketAsync(
+                await new TicketService(context, new NoLiveUpdates()).CloseTicketAsync(
                     project.Id, ticket.Id, customer.Id, new CloseTicketDto { Reason = TicketCloseReason.WontFix });
             }
 
             TicketDto? returned;
             await using (var context = _db.CreateContext())
             {
-                returned = await new TicketService(context).ReopenTicketAsync(project.Id, ticket.Id);
+                returned = await new TicketService(context, new NoLiveUpdates()).ReopenTicketAsync(project.Id, ticket.Id);
             }
 
             var saved = await ReloadTicketAsync(ticket.Id);
@@ -198,12 +198,12 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                await new TicketService(context).CloseTicketAsync(
+                await new TicketService(context, new NoLiveUpdates()).CloseTicketAsync(
                     project.Id, ticket.Id, customer.Id, new CloseTicketDto { Reason = TicketCloseReason.NoResponse });
             }
 
             await using var verify = _db.CreateContext();
-            var listed = Assert.Single((await new TicketService(verify).GetAllTicketsAsync(project.Id, new TicketQueryParams(), customerId: null)).Items);
+            var listed = Assert.Single((await new TicketService(verify, new NoLiveUpdates()).GetAllTicketsAsync(project.Id, new TicketQueryParams(), customerId: null)).Items);
 
             Assert.Equal(TicketCloseReason.NoResponse, listed.CloseReason);
             Assert.Equal(customer.Id, listed.ClosedById);
@@ -219,7 +219,7 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                await new TicketService(context).UpdateTicketContentAsync(
+                await new TicketService(context, new NoLiveUpdates()).UpdateTicketContentAsync(
                     project.Id, ticket.Id, "editor", new UpdateTicketContentDto { Title = "Edited", Description = "More detail", Version = 1 });
             }
 
@@ -243,7 +243,7 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => new TicketService(context).UpdateTicketContentAsync(
+                await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => new TicketService(context, new NoLiveUpdates()).UpdateTicketContentAsync(
                     project.Id, ticket.Id, "editor", new UpdateTicketContentDto { Title = "Stale edit", Version = 1 }));
             }
 
@@ -261,7 +261,7 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                await new TicketService(context).UpdateTicketStatusAsync(
+                await new TicketService(context, new NoLiveUpdates()).UpdateTicketStatusAsync(
                     project.Id, ticket.Id, new UpdateTicketStatusDto { Status = TicketStatus.InProgress });
             }
 
@@ -277,7 +277,7 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                await new TicketService(context).UpdateTicketPriorityAsync(
+                await new TicketService(context, new NoLiveUpdates()).UpdateTicketPriorityAsync(
                     project.Id, ticket.Id, new UpdateTicketPriorityDto { Priority = TicketPriority.Critical });
             }
 
@@ -297,7 +297,7 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                var service = new TicketService(context);
+                var service = new TicketService(context, new NoLiveUpdates());
                 _ = operation switch
                 {
                     "content" => await service.UpdateTicketContentAsync(project.Id, ticket.Id, "editor", new UpdateTicketContentDto { Title = "Edited", Version = 1 }),
@@ -322,12 +322,12 @@ namespace Tusk.Api.Tests.Services
             TicketDto? updated;
             await using (var context = _db.CreateContext())
             {
-                updated = await new TicketService(context).UpdateTicketStatusAsync(
+                updated = await new TicketService(context, new NoLiveUpdates()).UpdateTicketStatusAsync(
                     project.Id, ticket.Id, new UpdateTicketStatusDto { Status = TicketStatus.InProgress });
             }
 
             await using var verify = _db.CreateContext();
-            var listed = await new TicketService(verify).GetAllTicketsAsync(project.Id, new TicketQueryParams(), customerId: null);
+            var listed = await new TicketService(verify, new NoLiveUpdates()).GetAllTicketsAsync(project.Id, new TicketQueryParams(), customerId: null);
 
             Assert.NotNull(updated!.UpdatedAt);
             Assert.Equal(updated.UpdatedAt, Assert.Single(listed.Items).UpdatedAt);
@@ -341,7 +341,7 @@ namespace Tusk.Api.Tests.Services
             var ticket = await _db.AddTicketAsync(project.Id, customer.Id);
 
             await using var context = _db.CreateContext();
-            var result = await new TicketService(context).GetTicketByIdAsync(project.Id, ticket.Id);
+            var result = await new TicketService(context, new NoLiveUpdates()).GetTicketByIdAsync(project.Id, ticket.Id);
 
             Assert.Null(result!.UpdatedAt);
         }
@@ -356,7 +356,7 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                await new TicketService(context).AssignTicketAsync(
+                await new TicketService(context, new NoLiveUpdates()).AssignTicketAsync(
                     project.Id, ticket.Id, 1, new AssignTicketDto { AssignedToId = agent.Id });
             }
 
@@ -375,7 +375,7 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                await new TicketService(context).TakeTicketAsync(project.Id, ticket.Id, 1, agent.Id);
+                await new TicketService(context, new NoLiveUpdates()).TakeTicketAsync(project.Id, ticket.Id, 1, agent.Id);
             }
 
             var saved = await ReloadTicketAsync(ticket.Id);
@@ -397,12 +397,12 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                await new TicketService(context).TakeTicketAsync(project.Id, ticket.Id, ticket.Version, first.Id);
+                await new TicketService(context, new NoLiveUpdates()).TakeTicketAsync(project.Id, ticket.Id, ticket.Version, first.Id);
             }
 
             await using (var context = _db.CreateContext())
             {
-                var service = new TicketService(context);
+                var service = new TicketService(context, new NoLiveUpdates());
                 await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => operation switch
                 {
                     "assign" => service.AssignTicketAsync(project.Id, ticket.Id, ticket.Version, new AssignTicketDto { AssignedToId = second.Id }),
@@ -425,7 +425,7 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                await new TicketService(context).UnassignTicketAsync(project.Id, ticket.Id, 1);
+                await new TicketService(context, new NoLiveUpdates()).UnassignTicketAsync(project.Id, ticket.Id, 1);
             }
 
             var saved = await ReloadTicketAsync(ticket.Id);
@@ -445,7 +445,7 @@ namespace Tusk.Api.Tests.Services
             await _db.AddTicketAsync(beta.Id, customer.Id, "Beta", createdAt: start.AddDays(2));
 
             await using var context = _db.CreateContext();
-            var result = await new TicketService(context).GetAllTicketsAsync(alpha.Id, new TicketQueryParams(), customerId: null);
+            var result = await new TicketService(context, new NoLiveUpdates()).GetAllTicketsAsync(alpha.Id, new TicketQueryParams(), customerId: null);
 
             Assert.Equal(["Alpha new", "Alpha old"], result.Items.Select(t => t.Title));
             Assert.Equal(2, result.TotalCount);
@@ -463,7 +463,7 @@ namespace Tusk.Api.Tests.Services
             }
 
             await using var context = _db.CreateContext();
-            var result = await new TicketService(context)
+            var result = await new TicketService(context, new NoLiveUpdates())
                 .GetAllTicketsAsync(project.Id, new TicketQueryParams { Page = 2, PageSize = 2 }, customerId: null);
 
             Assert.Equal(["Ticket 3", "Ticket 2"], result.Items.Select(t => t.Title));
@@ -483,7 +483,7 @@ namespace Tusk.Api.Tests.Services
             }
 
             await using var context = _db.CreateContext();
-            var service = new TicketService(context);
+            var service = new TicketService(context, new NoLiveUpdates());
             var first = await service.GetAllTicketsAsync(project.Id, new TicketQueryParams { Page = 1, PageSize = 2 }, customerId: null);
             var second = await service.GetAllTicketsAsync(project.Id, new TicketQueryParams { Page = 2, PageSize = 2 }, customerId: null);
 
@@ -500,7 +500,7 @@ namespace Tusk.Api.Tests.Services
             var project = await _db.AddProjectAsync("Alpha", customer.Id);
 
             await using var context = _db.CreateContext();
-            var result = await new TicketService(context)
+            var result = await new TicketService(context, new NoLiveUpdates())
                 .GetAllTicketsAsync(project.Id, new TicketQueryParams { Page = page, PageSize = pageSize }, customerId: null);
 
             Assert.Equal(expectedPage, result.Page);
@@ -519,7 +519,7 @@ namespace Tusk.Api.Tests.Services
             await _db.AddTicketAsync(project.Id, customer.Id, "Unassigned", TicketStatus.InProgress, TicketPriority.High);
 
             await using var context = _db.CreateContext();
-            var result = await new TicketService(context).GetAllTicketsAsync(project.Id, new TicketQueryParams
+            var result = await new TicketService(context, new NoLiveUpdates()).GetAllTicketsAsync(project.Id, new TicketQueryParams
             {
                 Status = TicketStatus.InProgress,
                 Priority = TicketPriority.High,
@@ -540,7 +540,7 @@ namespace Tusk.Api.Tests.Services
             await _db.AddTicketAsync(project.Id, someoneElse.Id, "Not mine");
 
             await using var context = _db.CreateContext();
-            var result = await new TicketService(context)
+            var result = await new TicketService(context, new NoLiveUpdates())
                 .GetAllTicketsAsync(project.Id, new TicketQueryParams(), customerId: me.Id);
 
             Assert.Equal("Mine", Assert.Single(result.Items).Title);
@@ -559,7 +559,7 @@ namespace Tusk.Api.Tests.Services
             await _db.AddTicketAsync(alpha.Id, someoneElse.Id, "Not mine");
 
             await using var context = _db.CreateContext();
-            var result = await new TicketService(context).GetMyTicketsAsync(me.Id, new TicketQueryParams());
+            var result = await new TicketService(context, new NoLiveUpdates()).GetMyTicketsAsync(me.Id, new TicketQueryParams());
 
             Assert.Equal(["Mine in Alpha", "Mine in Beta"], result.Items.Select(t => t.Title).Order());
             Assert.Equal(2, result.TotalCount);
@@ -577,7 +577,7 @@ namespace Tusk.Api.Tests.Services
             await _db.AddTicketAsync(project.Id, customer.Id, "Unassigned");
 
             await using var context = _db.CreateContext();
-            var result = await new TicketService(context).GetAssignedTicketsAsync(me.Id, new TicketQueryParams());
+            var result = await new TicketService(context, new NoLiveUpdates()).GetAssignedTicketsAsync(me.Id, new TicketQueryParams());
 
             Assert.Equal("Assigned to me", Assert.Single(result.Items).Title);
             Assert.Equal(1, result.TotalCount);

@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from './api/client'
 import { RoleType } from './api/enums'
 import { createApp } from './app'
+import { FakeConnection } from './test/live'
 import { API, server } from './test/server'
 
 function mockSession(role: RoleType | null) {
@@ -269,6 +270,21 @@ describe('when the session expires', () => {
     expect(currentUrl()).toBe('/login?returnTo=%2Fmy-tickets%3Fpage%3D3')
     await logIn()
     await waitFor(() => expect(currentUrl()).toBe('/my-tickets?page=3'))
+  })
+
+  it('leads to login when live updates can no longer connect', async () => {
+    const session = mockSession(RoleType.Customer)
+    FakeConnection.forget()
+    const { currentUrl } = renderApp('/my-tickets')
+    await screen.findByText('Ann Lee')
+    await waitFor(() => expect(FakeConnection.current?.starts).toBe(1))
+
+    session.loggedIn = false
+    act(() => FakeConnection.current?.refuse())
+
+    expect(await screen.findByText(/session has expired/)).toBeInTheDocument()
+    expect(currentUrl()).toBe('/login?returnTo=%2Fmy-tickets')
+    expect(FakeConnection.current?.stops).toBe(1)
   })
 
   it('goes to login even with a half-filled form open', async () => {

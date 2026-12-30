@@ -10,10 +10,12 @@ namespace Tusk.Api.Services.Implementations
     public class ProjectService : IProjectService
     {
         private readonly AppDbContext _context;
+        private readonly ILiveUpdates _live;
 
-        public ProjectService(AppDbContext context)
+        public ProjectService(AppDbContext context, ILiveUpdates live)
         {
             _context = context;
+            _live = live;
         }
 
         private async Task<Project?> LocateProjectAsync(int projectId)
@@ -79,6 +81,7 @@ namespace Tusk.Api.Services.Implementations
             };
             _context.Projects.Add(project);
             await _context.SaveChangesAsync();
+            await _live.ProjectsChangedAsync();
             return MapToDto(project);
         }
 
@@ -93,6 +96,7 @@ namespace Tusk.Api.Services.Implementations
             project.Description = dto.Description;
 
             await _context.SaveChangesAsync();
+            await _live.ProjectsChangedAsync();
             return MapToDto(project);
         }
 
@@ -104,6 +108,7 @@ namespace Tusk.Api.Services.Implementations
 
             _context.Projects.Remove(project);
             await _context.SaveChangesAsync();
+            await _live.ProjectsChangedAsync();
             return true;
         }
     }

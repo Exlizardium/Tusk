@@ -2,15 +2,12 @@ import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query
 import { api } from './client'
 import type { CommentDto, CreateCommentDto, UpdateCommentDto } from './types'
 
-const REFRESH_INTERVAL = 15_000
-
 const commentsPath = (ticketId: number) => `/api/tickets/${ticketId}/comments` as const
 
 export const commentsQuery = (ticketId: number) =>
   queryOptions({
     queryKey: ['comments', 'list', { ticketId }],
     queryFn: ({ signal }) => api.get<CommentDto[]>(commentsPath(ticketId), { signal }),
-    refetchInterval: REFRESH_INTERVAL,
   })
 
 function useRefreshComments(ticketId: number) {

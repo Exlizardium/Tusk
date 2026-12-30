@@ -13,10 +13,12 @@ namespace Tusk.Api.Services.Implementations
     public class TicketService : ITicketService
     {
         private readonly AppDbContext _context;
+        private readonly ILiveUpdates _live;
 
-        public TicketService(AppDbContext context)
+        public TicketService(AppDbContext context, ILiveUpdates live)
         {
             _context = context;
+            _live = live;
         }
 
         private async Task<Ticket?> LocateTicketAsync(int projectId, int ticketId)
@@ -54,10 +56,13 @@ namespace Tusk.Api.Services.Implementations
                 .ToList()
         };
 
-        private async Task<TicketDto> ProjectTicketAsync(int ticketId)
+        private async Task<TicketDto> SaveAsync(Ticket ticket)
         {
+            await _context.SaveChangesAsync();
+            await _live.TicketChangedAsync(ticket.Id, ticket.CustomerId);
+
             return await _context.Tickets
-                .Where(t => t.Id == ticketId)
+                .Where(t => t.Id == ticket.Id)
                 .Select(ToDtoExpression)
                 .FirstAsync();
         }
@@ -86,9 +91,8 @@ namespace Tusk.Api.Services.Implementations
             };
 
             _context.Tickets.Add(ticket);
-            await _context.SaveChangesAsync();
 
-            return await ProjectTicketAsync(ticket.Id);
+            return await SaveAsync(ticket);
         }
 
         private static IQueryable<Ticket> Sort(IQueryable<Ticket> source, TicketQueryParams query, bool oldestFirst)
@@ -194,9 +198,8 @@ namespace Tusk.Api.Services.Implementations
             ticket.Description = dto.Description;
             if (dto.AttachmentIds != null) await SetAttachmentsAsync(ticket, dto.AttachmentIds, userId);
             ticket.UpdatedAt = DateTime.UtcNow;
-            await _context.SaveChangesAsync();
 
-            return await ProjectTicketAsync(ticket.Id);
+            return await SaveAsync(ticket);
         }
 
         private async Task SetAttachmentsAsync(Ticket ticket, List<Guid> attachmentIds, string userId)
@@ -220,9 +223,8 @@ namespace Tusk.Api.Services.Implementations
 
             ticket.Status = dto.Status!.Value;
             ticket.UpdatedAt = DateTime.UtcNow;
-            await _context.SaveChangesAsync();
 
-            return await ProjectTicketAsync(ticket.Id);
+            return await SaveAsync(ticket);
         }
 
         public async Task<TicketDto?> UpdateTicketPriorityAsync(int projectId, int ticketId, UpdateTicketPriorityDto dto)
@@ -232,9 +234,8 @@ namespace Tusk.Api.Services.Implementations
 
             ticket.Priority = dto.Priority!.Value;
             ticket.UpdatedAt = DateTime.UtcNow;
-            await _context.SaveChangesAsync();
 
-            return await ProjectTicketAsync(ticket.Id);
+            return await SaveAsync(ticket);
         }
 
         public async Task<TicketDto?> AssignTicketAsync(int projectId, int ticketId, int expectedVersion, AssignTicketDto dto)
@@ -246,9 +247,8 @@ namespace Tusk.Api.Services.Implementations
             ticket.AssignedToId = dto.AssignedToId;
             ticket.Status = TicketStatus.InProgress;
             ticket.UpdatedAt = DateTime.UtcNow;
-            await _context.SaveChangesAsync();
 
-            return await ProjectTicketAsync(ticket.Id);
+            return await SaveAsync(ticket);
         }
 
         public async Task<TicketDto?> TakeTicketAsync(int projectId, int ticketId, int expectedVersion, string userId)
@@ -260,9 +260,8 @@ namespace Tusk.Api.Services.Implementations
             ticket.AssignedToId = userId;
             ticket.Status = TicketStatus.InProgress;
             ticket.UpdatedAt = DateTime.UtcNow;
-            await _context.SaveChangesAsync();
 
-            return await ProjectTicketAsync(ticket.Id);
+            return await SaveAsync(ticket);
         }
 
         public async Task<TicketDto?> UnassignTicketAsync(int projectId, int ticketId, int expectedVersion)
@@ -273,9 +272,8 @@ namespace Tusk.Api.Services.Implementations
             _context.ExpectVersion(ticket, expectedVersion);
             ticket.AssignedToId = null;
             ticket.UpdatedAt = DateTime.UtcNow;
-            await _context.SaveChangesAsync();
 
-            return await ProjectTicketAsync(ticket.Id);
+            return await SaveAsync(ticket);
         }
 
         public async Task<TicketDto?> CloseTicketAsync(int projectId, int ticketId, string closedById, CloseTicketDto dto)
@@ -289,9 +287,8 @@ namespace Tusk.Api.Services.Implementations
             ticket.ClosedById = closedById;
             ticket.CloseReason = dto.Reason;
             ticket.UpdatedAt = now;
-            await _context.SaveChangesAsync();
 
-            return await ProjectTicketAsync(ticket.Id);
+            return await SaveAsync(ticket);
         }
 
         public async Task<TicketDto?> ReopenTicketAsync(int projectId, int ticketId)
@@ -304,9 +301,8 @@ namespace Tusk.Api.Services.Implementations
             ticket.ClosedById = null;
             ticket.CloseReason = null;
             ticket.UpdatedAt = DateTime.UtcNow;
-            await _context.SaveChangesAsync();
 
-            return await ProjectTicketAsync(ticket.Id);
+            return await SaveAsync(ticket);
         }
 
         public async Task<PagedResultDto<TicketDto>> GetQueueAsync(TicketQueryParams query)

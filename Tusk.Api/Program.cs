@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Tusk.Api.Data;
 using Tusk.Api.Dtos.Common;
+using Tusk.Api.Hubs;
 using Tusk.Api.Middleware;
 using Tusk.Api.Models;
 using Tusk.Api.Services;
@@ -61,6 +62,9 @@ if (builder.Configuration["DataProtection:KeysPath"] is { Length: > 0 } keysPath
 {
     dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 }
+
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<ILiveUpdates, LiveUpdates>();
 
 builder.Services.AddScoped<IProjectService, ProjectService>();
 builder.Services.AddScoped<ITicketService, TicketService>();
@@ -171,6 +175,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<LiveHub>(LiveHub.Path, options => options.CloseOnAuthenticationExpiration = true);
 app.MapHealthChecks("/health");
 
 app.Run();

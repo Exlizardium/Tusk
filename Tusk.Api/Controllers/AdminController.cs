@@ -23,17 +23,20 @@ namespace Tusk.Api.Controllers
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly AppDbContext _context;
         private readonly IUploadLimitService _uploadLimits;
+        private readonly ILiveUpdates _live;
 
         public AdminController(
             UserManager<ApplicationUser> userManager,
             RoleManager<IdentityRole> roleManager,
             AppDbContext context,
-            IUploadLimitService uploadLimits)
+            IUploadLimitService uploadLimits,
+            ILiveUpdates live)
         {
             _userManager = userManager;
             _roleManager = roleManager;
             _context = context;
             _uploadLimits = uploadLimits;
+            _live = live;
         }
 
         [HttpPut("users/{userId}/role")]
@@ -75,10 +78,13 @@ namespace Tusk.Api.Controllers
                 return BadRequest(added.Errors);
             }
 
-            if (dto.Role == RoleType.Customer)
-                await ReturnTicketsToQueueAsync(userId);
+            var returnedTickets = dto.Role == RoleType.Customer ? await ReturnTicketsToQueueAsync(userId) : [];
 
             await transaction.CommitAsync();
+
+            await _live.RoleChangedAsync(userId);
+            foreach (var ticket in returnedTickets)
+                await _live.TicketChangedAsync(ticket.Id, ticket.CustomerId);
 
             return Ok(new UserWithRoleDto
             {
@@ -102,14 +108,18 @@ namespace Tusk.Api.Controllers
             return usage == null ? NotFound("This user no longer exists.") : Ok(usage);
         }
 
-        private async Task ReturnTicketsToQueueAsync(string userId)
+        private async Task<List<Ticket>> ReturnTicketsToQueueAsync(string userId)
         {
-            await _context.Tickets
-                .Where(t => t.AssignedToId == userId && t.Status != TicketStatus.Closed)
+            var assigned = _context.Tickets.Where(t => t.AssignedToId == userId && t.Status != TicketStatus.Closed);
+            var tickets = await assigned.AsNoTracking().ToListAsync();
+
+            await assigned
                 .ExecuteUpdateAsync(ticket => ticket
                     .SetProperty(t => t.AssignedToId, (string?)null)
                     .SetProperty(t => t.UpdatedAt, DateTime.UtcNow)
                     .SetProperty(t => t.Version, t => t.Version + 1));
+
+            return tickets;
         }
 
         private IQueryable<ApplicationUser> FindUsers(UserQueryParams query)

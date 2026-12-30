@@ -1,4 +1,6 @@
 import { AppBar, Box, Button, Toolbar, useMediaQuery, useTheme } from '@mui/material'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { hasRole, useCurrentUser, useLogout } from '../api/auth'
 import { RoleType } from '../api/enums'
@@ -7,6 +9,7 @@ import CaveIcon from '../components/CaveIcon'
 import ErrorAlert from '../components/ErrorAlert'
 import HomeLink from '../components/HomeLink'
 import SideMenu from '../components/SideMenu'
+import { startLiveUpdates } from '../live'
 
 interface NavItem {
   to: string
@@ -35,11 +38,14 @@ const pageButtonSx = {
 
 function AppLayout() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const user = useCurrentUser()
   const logout = useLogout()
   const isNarrow = useMediaQuery(useTheme().breakpoints.down('md'))
   const pages = navItems.filter((item) => hasRole(user, item.minimum))
   const logOut = () => logout.mutate(undefined, { onSuccess: () => navigate('/login', { replace: true }) })
+
+  useEffect(() => startLiveUpdates(queryClient), [queryClient])
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh' }}>

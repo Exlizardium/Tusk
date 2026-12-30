@@ -18,7 +18,7 @@ namespace Tusk.Api.Tests.Services
             var project = await _db.AddProjectAsync("Alpha", user.Id);
 
             await using var context = _db.CreateContext();
-            var result = await new ProjectService(context).GetProjectByIdAsync(project.Id);
+            var result = await new ProjectService(context, new NoLiveUpdates()).GetProjectByIdAsync(project.Id);
 
             Assert.NotNull(result);
             Assert.Equal("Alpha", result.Name);
@@ -29,7 +29,7 @@ namespace Tusk.Api.Tests.Services
         public async Task GetProjectByIdAsync_ReturnsNull_WhenProjectDoesNotExist()
         {
             await using var context = _db.CreateContext();
-            var result = await new ProjectService(context).GetProjectByIdAsync(999);
+            var result = await new ProjectService(context, new NoLiveUpdates()).GetProjectByIdAsync(999);
 
             Assert.Null(result);
         }
@@ -45,7 +45,7 @@ namespace Tusk.Api.Tests.Services
             }
 
             await using var context = _db.CreateContext();
-            var result = await new ProjectService(context)
+            var result = await new ProjectService(context, new NoLiveUpdates())
                 .GetAllProjectsAsync(new ProjectQueryParams { Page = 2, PageSize = 2 });
 
             Assert.Equal(["Project 3", "Project 2"], result.Items.Select(p => p.Name));
@@ -64,7 +64,7 @@ namespace Tusk.Api.Tests.Services
             }
 
             await using var context = _db.CreateContext();
-            var service = new ProjectService(context);
+            var service = new ProjectService(context, new NoLiveUpdates());
             var first = await service.GetAllProjectsAsync(new ProjectQueryParams { Page = 1, PageSize = 2 });
             var second = await service.GetAllProjectsAsync(new ProjectQueryParams { Page = 2, PageSize = 2 });
 
@@ -78,7 +78,7 @@ namespace Tusk.Api.Tests.Services
         public async Task GetAllProjectsAsync_ClampsPageAndPageSize(int page, int pageSize, int expectedPage, int expectedPageSize)
         {
             await using var context = _db.CreateContext();
-            var result = await new ProjectService(context)
+            var result = await new ProjectService(context, new NoLiveUpdates())
                 .GetAllProjectsAsync(new ProjectQueryParams { Page = page, PageSize = pageSize });
 
             Assert.Equal(expectedPage, result.Page);
@@ -92,7 +92,7 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                await new ProjectService(context).CreateProjectAsync(
+                await new ProjectService(context, new NoLiveUpdates()).CreateProjectAsync(
                     new CreateProjectDto { Name = "Alpha", Description = "First" }, user.Id);
             }
 
@@ -111,7 +111,7 @@ namespace Tusk.Api.Tests.Services
 
             await using var context = _db.CreateContext();
             await Assert.ThrowsAsync<DbUpdateException>(() =>
-                new ProjectService(context).CreateProjectAsync(new CreateProjectDto { Name = "Alpha" }, user.Id));
+                new ProjectService(context, new NoLiveUpdates()).CreateProjectAsync(new CreateProjectDto { Name = "Alpha" }, user.Id));
         }
 
         [Fact]
@@ -122,7 +122,7 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                await new ProjectService(context).UpdateProjectAsync(
+                await new ProjectService(context, new NoLiveUpdates()).UpdateProjectAsync(
                     project.Id, new UpdateProjectDto { Name = "Beta", Description = "Renamed", Version = 1 });
             }
 
@@ -146,7 +146,7 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => new ProjectService(context).UpdateProjectAsync(
+                await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => new ProjectService(context, new NoLiveUpdates()).UpdateProjectAsync(
                     project.Id, new UpdateProjectDto { Name = "Stale edit", Version = 1 }));
             }
 
@@ -160,7 +160,7 @@ namespace Tusk.Api.Tests.Services
         public async Task UpdateProjectAsync_ReturnsNull_WhenProjectDoesNotExist()
         {
             await using var context = _db.CreateContext();
-            var result = await new ProjectService(context)
+            var result = await new ProjectService(context, new NoLiveUpdates())
                 .UpdateProjectAsync(999, new UpdateProjectDto { Name = "Beta", Version = 1 });
 
             Assert.Null(result);
@@ -174,7 +174,7 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                Assert.True(await new ProjectService(context).DeleteProjectAsync(project.Id));
+                Assert.True(await new ProjectService(context, new NoLiveUpdates()).DeleteProjectAsync(project.Id));
             }
 
             await using var verify = _db.CreateContext();
@@ -185,7 +185,7 @@ namespace Tusk.Api.Tests.Services
         public async Task DeleteProjectAsync_ReturnsFalse_WhenProjectDoesNotExist()
         {
             await using var context = _db.CreateContext();
-            Assert.False(await new ProjectService(context).DeleteProjectAsync(999));
+            Assert.False(await new ProjectService(context, new NoLiveUpdates()).DeleteProjectAsync(999));
         }
     }
 }

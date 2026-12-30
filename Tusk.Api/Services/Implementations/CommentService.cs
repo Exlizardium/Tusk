@@ -12,10 +12,12 @@ namespace Tusk.Api.Services.Implementations
     public class CommentService : ICommentService
     {
         private readonly AppDbContext _context;
+        private readonly ILiveUpdates _live;
 
-        public CommentService(AppDbContext context)
+        public CommentService(AppDbContext context, ILiveUpdates live)
         {
             _context = context;
+            _live = live;
         }
 
         private static readonly Expression<Func<Comment, CommentDto>> ToDtoExpression = comment => new CommentDto
@@ -76,7 +78,8 @@ namespace Tusk.Api.Services.Implementations
 
         public async Task<CommentDto?> CreateCommentAsync(CreateCommentDto dto, string userId, int ticketId, bool takeTicket)
         {
-            if (await _context.Tickets.AnyAsync(t => t.Id == ticketId) == false)
+            var customerId = await GetTicketCustomerIdAsync(ticketId);
+            if (customerId == null)
             {
                 return null;
             }
@@ -97,17 +100,20 @@ namespace Tusk.Api.Services.Implementations
 
             _context.Comments.Add(comment);
             await _context.SaveChangesAsync();
-            if (takeTicket)
-                await TakeTicketIfFreeAsync(ticketId, userId);
+            var wasTaken = takeTicket && await TakeTicketIfFreeAsync(ticketId, userId);
 
             await transaction.CommitAsync();
+
+            await _live.CommentsChangedAsync(ticketId, customerId);
+            if (wasTaken)
+                await _live.TicketChangedAsync(ticketId, customerId);
 
             return await ProjectCommentAsync(comment.Id);
         }
 
-        private async Task TakeTicketIfFreeAsync(int ticketId, string userId)
+        private async Task<bool> TakeTicketIfFreeAsync(int ticketId, string userId)
         {
-            await _context.Tickets
+            var taken = await _context.Tickets
                 .Where(t => t.Id == ticketId)
                 .Where(t => t.AssignedToId == null && t.Status != TicketStatus.Closed && t.CustomerId != userId)
                 .ExecuteUpdateAsync(ticket => ticket
@@ -115,6 +121,8 @@ namespace Tusk.Api.Services.Implementations
                     .SetProperty(t => t.Status, TicketStatus.InProgress)
                     .SetProperty(t => t.UpdatedAt, DateTime.UtcNow)
                     .SetProperty(t => t.Version, t => t.Version + 1));
+
+            return taken > 0;
         }
 
         public async Task<CommentDto?> UpdateCommentAsync(int ticketId, int commentId, UpdateCommentDto dto)
@@ -125,6 +133,7 @@ namespace Tusk.Api.Services.Implementations
             comment.Message = dto.Message ?? "";
             comment.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
+            await NotifyCommentsChangedAsync(ticketId);
 
             return await ProjectCommentAsync(comment.Id);
         }
@@ -136,7 +145,14 @@ namespace Tusk.Api.Services.Implementations
 
             _context.Comments.Remove(comment);
             await _context.SaveChangesAsync();
+            await NotifyCommentsChangedAsync(ticketId);
             return true;
+        }
+
+        private async Task NotifyCommentsChangedAsync(int ticketId)
+        {
+            if (await GetTicketCustomerIdAsync(ticketId) is { } customerId)
+                await _live.CommentsChangedAsync(ticketId, customerId);
         }
     }
 }

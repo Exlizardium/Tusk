@@ -41,14 +41,14 @@ namespace Tusk.Api.Tests.Services
             var ticket = await AddTicketAsync(customer.Id);
 
             await using var context = _db.CreateContext();
-            Assert.Equal(customer.Id, await new CommentService(context).GetTicketCustomerIdAsync(ticket.Id));
+            Assert.Equal(customer.Id, await new CommentService(context, new NoLiveUpdates()).GetTicketCustomerIdAsync(ticket.Id));
         }
 
         [Fact]
         public async Task GetTicketCustomerIdAsync_ReturnsNull_WhenTicketDoesNotExist()
         {
             await using var context = _db.CreateContext();
-            Assert.Null(await new CommentService(context).GetTicketCustomerIdAsync(999));
+            Assert.Null(await new CommentService(context, new NoLiveUpdates()).GetTicketCustomerIdAsync(999));
         }
 
         [Fact]
@@ -64,7 +64,7 @@ namespace Tusk.Api.Tests.Services
             await AddCommentAsync(otherTicket.Id, customer.Id, "Elsewhere", start.AddHours(2));
 
             await using var context = _db.CreateContext();
-            var result = await new CommentService(context).GetCommentsForTicketAsync(ticket.Id);
+            var result = await new CommentService(context, new NoLiveUpdates()).GetCommentsForTicketAsync(ticket.Id);
 
             Assert.Equal(["Question", "Reply"], result.Select(c => c.Message));
             Assert.Equal([customer.Id, agent.Id], result.Select(c => c.UserId));
@@ -78,7 +78,7 @@ namespace Tusk.Api.Tests.Services
             var ticket = await AddTicketAsync(customer.Id);
 
             await using var context = _db.CreateContext();
-            Assert.Empty(await new CommentService(context).GetCommentsForTicketAsync(ticket.Id));
+            Assert.Empty(await new CommentService(context, new NoLiveUpdates()).GetCommentsForTicketAsync(ticket.Id));
         }
 
         [Fact]
@@ -91,7 +91,7 @@ namespace Tusk.Api.Tests.Services
             CommentDto? created;
             await using (var context = _db.CreateContext())
             {
-                created = await new CommentService(context).CreateCommentAsync(
+                created = await new CommentService(context, new NoLiveUpdates()).CreateCommentAsync(
                     new CreateCommentDto { Message = "On it" }, agent.Id, ticket.Id, takeTicket: false);
             }
 
@@ -111,7 +111,7 @@ namespace Tusk.Api.Tests.Services
             var ticket = await AddTicketAsync(customer.Id);
 
             await using var context = _db.CreateContext();
-            var created = await new CommentService(context).CreateCommentAsync(
+            var created = await new CommentService(context, new NoLiveUpdates()).CreateCommentAsync(
                 new CreateCommentDto { Message = "Hi" }, customer.Id, ticket.Id, takeTicket: false);
 
             Assert.Null(created!.UpdatedAt);
@@ -126,7 +126,7 @@ namespace Tusk.Api.Tests.Services
             var comment = await AddCommentAsync(ticket.Id, customer.Id, "Hi", DateTime.UtcNow);
 
             await using var context = _db.CreateContext();
-            var service = new CommentService(context);
+            var service = new CommentService(context, new NoLiveUpdates());
 
             Assert.Equal("Hi", (await service.GetCommentAsync(ticket.Id, comment.Id))!.Message);
             Assert.Null(await service.GetCommentAsync(otherTicket.Id, comment.Id));
@@ -142,7 +142,7 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                await new CommentService(context).UpdateCommentAsync(ticket.Id, comment.Id, new UpdateCommentDto { Message = "Edited" });
+                await new CommentService(context, new NoLiveUpdates()).UpdateCommentAsync(ticket.Id, comment.Id, new UpdateCommentDto { Message = "Edited" });
             }
 
             await using var verify = _db.CreateContext();
@@ -162,7 +162,7 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                Assert.Null(await new CommentService(context).UpdateCommentAsync(
+                Assert.Null(await new CommentService(context, new NoLiveUpdates()).UpdateCommentAsync(
                     otherTicket.Id, comment.Id, new UpdateCommentDto { Message = "Hijacked" }));
             }
 
@@ -181,7 +181,7 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                Assert.True(await new CommentService(context).DeleteCommentAsync(ticket.Id, comment.Id));
+                Assert.True(await new CommentService(context, new NoLiveUpdates()).DeleteCommentAsync(ticket.Id, comment.Id));
             }
 
             await using var verify = _db.CreateContext();
@@ -198,7 +198,7 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                Assert.False(await new CommentService(context).DeleteCommentAsync(otherTicket.Id, comment.Id));
+                Assert.False(await new CommentService(context, new NoLiveUpdates()).DeleteCommentAsync(otherTicket.Id, comment.Id));
             }
 
             await using var verify = _db.CreateContext();
@@ -212,7 +212,7 @@ namespace Tusk.Api.Tests.Services
 
             await using (var context = _db.CreateContext())
             {
-                var result = await new CommentService(context).CreateCommentAsync(
+                var result = await new CommentService(context, new NoLiveUpdates()).CreateCommentAsync(
                     new CreateCommentDto { Message = "Hello?" }, user.Id, 999, takeTicket: false);
 
                 Assert.Null(result);
