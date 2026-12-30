@@ -11,6 +11,7 @@ import AuthLayout from './layouts/AuthLayout'
 import AdminProjectsPage from './pages/AdminProjectsPage'
 import AdminUsersPage from './pages/AdminUsersPage'
 import AssignedTicketsPage from './pages/AssignedTicketsPage'
+import ConfirmEmailPage from './pages/ConfirmEmailPage'
 import ErrorPage from './pages/ErrorPage'
 import LoginPage from './pages/LoginPage'
 import MyTicketsPage from './pages/MyTicketsPage'
@@ -36,6 +37,10 @@ export const createRoutes = (queryClient: QueryClient): RouteObject[] => [
           { path: 'login', Component: LoginPage },
           { path: 'register', Component: RegisterPage },
         ],
+      },
+      {
+        Component: AuthLayout,
+        children: [{ path: 'confirm-email', Component: ConfirmEmailPage }],
       },
       {
         Component: AppLayout,

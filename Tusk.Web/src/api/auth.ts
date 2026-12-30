@@ -2,7 +2,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import { ApiError, isUnauthorized } from './ApiError'
 import { api } from './client'
 import type { RoleType } from './enums'
-import type { LoginDto, RegisterDto, UserWithRoleDto } from './types'
+import type { ConfirmEmailDto, LoginDto, RegisterDto, ResendConfirmationDto, UserWithRoleDto } from './types'
 
 export const currentUserQuery = queryOptions({
   queryKey: ['auth', 'me'],
@@ -20,6 +20,22 @@ export function hasRole(user: UserWithRoleDto | undefined, minimum: RoleType): b
 export function useRegister() {
   return useMutation({
     mutationFn: (details: RegisterDto) => api.post('/api/auth/register', details),
+  })
+}
+
+export const confirmEmailQuery = (link: ConfirmEmailDto) =>
+  queryOptions({
+    queryKey: ['auth', 'confirm-email', link],
+    queryFn: async () => {
+      await api.post('/api/auth/confirm-email', link)
+      return true
+    },
+    staleTime: Infinity,
+  })
+
+export function useResendConfirmation() {
+  return useMutation({
+    mutationFn: (details: ResendConfirmationDto) => api.post('/api/auth/resend-confirmation', details),
   })
 }
 

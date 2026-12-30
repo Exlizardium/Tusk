@@ -76,6 +76,13 @@ builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddSingleton<IEmailQueue, EmailQueue>();
 builder.Services.AddHostedService<EmailWorker>();
 
+builder.Services.AddOptions<AppOptions>()
+    .BindConfiguration(AppOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddMemoryCache();
+builder.Services.AddScoped<IAccountEmailService, AccountEmailService>();
+
 builder.Services.AddHealthChecks();
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

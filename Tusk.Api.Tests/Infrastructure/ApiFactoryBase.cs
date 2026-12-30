@@ -33,6 +33,7 @@ namespace Tusk.Api.Tests.Infrastructure
             builder.UseSetting("Jwt:Key", "integration-tests-only-signing-key-0123456789abcdefghijklmnopqrstuvwxyz");
 
             builder.UseSetting("Attachments:Path", AttachmentsPath);
+            builder.UseSetting("App:Url", "https://tusk.test/");
             builder.UseSetting("Email:Host", "mail.invalid");
             builder.UseSetting("Email:From", "tusk@test.local");
             builder.UseSetting("Email:RetryDelay", "00:00:00");
@@ -85,7 +86,7 @@ namespace Tusk.Api.Tests.Infrastructure
                 CreatedAt = DateTime.UtcNow
             });
 
-        public async Task<ApplicationUser> AddUserAsync(string role)
+        public async Task<ApplicationUser> AddUserAsync(string role, bool emailConfirmed = true)
         {
             using var scope = Services.CreateScope();
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
@@ -95,6 +96,7 @@ namespace Tusk.Api.Tests.Infrastructure
             {
                 UserName = email,
                 Email = email,
+                EmailConfirmed = emailConfirmed,
                 FirstName = role,
                 LastName = "Test"
             };

@@ -107,6 +107,18 @@ namespace Tusk.Api.Tests.Integration
         }
 
         [Fact]
+        public async Task Migrations_ConfirmTheEmailsOfAccountsThatAlreadyExist()
+        {
+            await _factory.AddUserAsync("Customer", emailConfirmed: false);
+            using var context = _factory.CreateContext();
+
+            await context.Database.MigrateAsync("AddAttachments");
+            await context.Database.MigrateAsync();
+
+            Assert.True(await context.Users.Select(user => user.EmailConfirmed).SingleAsync());
+        }
+
+        [Fact]
         public async Task CreateProject_Returns409_WhenNameAlreadyExists()
         {
             var admin = await _factory.LoginAsNewUserAsync("Admin");

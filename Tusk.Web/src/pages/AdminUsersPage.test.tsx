@@ -148,7 +148,8 @@ describe('finding users', () => {
     const { router, search } = renderPage()
     await screen.findByText('Adam Agent')
     await userEvent.type(searchField(), 'ann')
-    await waitFor(() => expect(search()).toBe('?search=ann'))
+    await waitFor(() => expect(screen.queryByText('Adam Agent')).not.toBeInTheDocument())
+    expect(search()).toBe('?search=ann')
 
     await act(() => router.navigate('/admin/users'))
     expect(searchField()).toHaveValue('')

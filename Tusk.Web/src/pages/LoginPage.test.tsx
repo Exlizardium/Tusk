@@ -88,6 +88,35 @@ describe('LoginPage', () => {
     expect(screen.getByRole('button', { name: 'Log in' })).toBeEnabled()
   })
 
+  it('asks to confirm the email first, and can go back to log in', async () => {
+    let confirmed = false
+    const resent: unknown[] = []
+    mockLogin(() =>
+      confirmed ? loginSucceeded() : HttpResponse.text('Confirm your email before you log in.', { status: 403 }),
+    )
+    mockCurrentUser(() => HttpResponse.json(user))
+    server.use(
+      http.post(`${API}/api/auth/resend-confirmation`, async ({ request }) => {
+        resent.push(await request.json())
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    renderLoginPage()
+
+    await submitCredentials()
+    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Send again' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sent.')
+    expect(resent).toEqual([{ email: 'ann@x.test' }])
+
+    confirmed = true
+    await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    expect(await screen.findByLabelText('Email')).toHaveValue('ann@x.test')
+    await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    expect(await screen.findByText('Projects page')).toBeInTheDocument()
+  })
+
   it('explains the problem when the login cookie was not kept', async () => {
     mockLogin(loginSucceeded)
     mockCurrentUser(() => new HttpResponse(null, { status: 401 }))

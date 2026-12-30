@@ -27,6 +27,15 @@ export interface RegisterDto {
   password: string
 }
 
+export interface ConfirmEmailDto {
+  userId: string
+  token: string
+}
+
+export interface ResendConfirmationDto {
+  email: string
+}
+
 export interface AuthResponseDto {
   token: string
   expiration: IsoDateString

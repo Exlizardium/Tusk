@@ -1,8 +1,10 @@
 import { Alert, Button, Link as MuiLink, Stack, TextField, Typography } from '@mui/material'
 import { useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router'
+import { ApiError } from '../api/ApiError'
 import { useLogin } from '../api/auth'
 import type { LoginDto } from '../api/types'
+import CheckEmail from '../components/CheckEmail'
 import ErrorAlert from '../components/ErrorAlert'
 import { readReturnTo } from '../returnTo'
 
@@ -20,6 +22,10 @@ function LoginPage() {
   const onSubmit = handleSubmit((credentials) =>
     login.mutate(credentials, { onSuccess: () => navigate(readReturnTo(new URLSearchParams(search)), { replace: true }) }),
   )
+
+  if (login.isError && login.error instanceof ApiError && login.error.status === 403) {
+    return <CheckEmail email={login.variables.email} onLogin={login.reset} />
+  }
 
   return (
     <>

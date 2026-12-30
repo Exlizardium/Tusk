@@ -32,6 +32,7 @@ namespace Tusk.Api.Data
             {
                 UserName = email,
                 Email = email,
+                EmailConfirmed = true,
                 FirstName = "Admin",
                 LastName = "User"
             };

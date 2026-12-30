@@ -9,6 +9,7 @@ using Tusk.Api.Dtos.Admin;
 using Tusk.Api.Dtos.Auth;
 using Tusk.Api.Models;
 using Tusk.Api.Models.Enums;
+using Tusk.Api.Services.Interfaces;
 
 namespace Tusk.Api.Controllers
 {
@@ -21,11 +22,13 @@ namespace Tusk.Api.Controllers
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly IConfiguration _configuration;
-        public AuthController(UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager, IConfiguration configuration)
+        private readonly IAccountEmailService _accountEmails;
+        public AuthController(UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager, IConfiguration configuration, IAccountEmailService accountEmails)
         {
             _userManager = userManager;
             _signInManager = signInManager;
             _configuration = configuration;
+            _accountEmails = accountEmails;
         }
 
         private string? GetUserId()
@@ -66,7 +69,35 @@ namespace Tusk.Api.Controllers
 
             await _userManager.AddToRoleAsync(user, "Customer");
 
+            _accountEmails.TryStartCooldown(dto.Email);
+            await _accountEmails.SendConfirmationAsync(user);
+
             return Ok("Registered successfully.");
+        }
+
+        [HttpPost("confirm-email")]
+        public async Task<IActionResult> ConfirmEmail([FromBody] ConfirmEmailDto dto)
+        {
+            var user = await _userManager.FindByIdAsync(dto.UserId);
+
+            if (user == null || !(await _userManager.ConfirmEmailAsync(user, dto.Token)).Succeeded)
+                return BadRequest("This link doesn't work anymore. Log in to get a new one.");
+
+            return NoContent();
+        }
+
+        [HttpPost("resend-confirmation")]
+        public async Task<IActionResult> ResendConfirmation([FromBody] ResendConfirmationDto dto)
+        {
+            if (!_accountEmails.TryStartCooldown(dto.Email))
+                return StatusCode(StatusCodes.Status429TooManyRequests, "We've just sent you an email. Give it a minute, and check your spam folder too.");
+
+            var user = await _userManager.FindByEmailAsync(dto.Email);
+
+            if (user is { EmailConfirmed: false })
+                await _accountEmails.SendConfirmationAsync(user);
+
+            return NoContent();
         }
 
         [HttpPost("login")]
@@ -84,6 +115,9 @@ namespace Tusk.Api.Controllers
 
             if (!result.Succeeded)
                 return Unauthorized("That email or password isn't right.");
+
+            if (!user.EmailConfirmed)
+                return StatusCode(StatusCodes.Status403Forbidden, "Confirm your email before you log in.");
 
             var token = await GenerateJwtTokenAsync(user);
 

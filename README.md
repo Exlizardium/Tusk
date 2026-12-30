@@ -13,7 +13,7 @@ cp .env.example .env    # then fill in the values
 docker compose up -d --build
 ```
 
-Open `http://localhost:3000` and register, or [create an admin](#creating-the-first-admin) first. Database migrations are applied automatically on startup. The API is also available directly at `http://localhost:8080`.
+Open `http://localhost:3000` and register (the confirmation email shows up at `http://localhost:8025`), or [create an admin](#creating-the-first-admin) first. Database migrations are applied automatically on startup. The API is also available directly at `http://localhost:8080`.
 
 To stop it: `docker compose down` (add `-v` to also delete the database and all uploaded files).
 
@@ -64,6 +64,7 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download), [Node.js 24](
 | `POSTGRES_PASSWORD` | Database password |
 | `JWT_KEY` | Secret used to sign login tokens, at least 32 characters |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Optional. Creates the first admin on startup (see below) |
+| `APP_URL` | Optional. The address people open Tusk at, used for links in emails. Default: `http://localhost:3000` |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_SECURITY`, `EMAIL_USERNAME`, `EMAIL_PASSWORD`, `EMAIL_FROM` | Optional. Your mail provider, for sending real email (see below) |
 
 ### Email
@@ -80,7 +81,7 @@ To send real email, set the `EMAIL_*` variables to your provider's SMTP details;
 | Agent | Work on any ticket: take, assign, change status and priority |
 | Admin | Everything an agent can, plus take over a colleague's ticket, manage projects and user roles |
 
-New users always register as **Customer**. An admin can change a user's role under **Admin > Users** (each user has exactly one role; the last admin can't be demoted). A role change applies once the user logs in again, as login tokens are valid for 60 minutes.
+New users always register as **Customer** and can log in once they have confirmed their email. An admin can change a user's role under **Admin > Users** (each user has exactly one role; the last admin can't be demoted). A role change applies once the user logs in again, as login tokens are valid for 60 minutes.
 
 ### Creating the first admin
 
@@ -99,13 +100,13 @@ On startup the API creates that account with the Admin role; it then logs in lik
 
 ## API overview
 
-Login returns a token and also sets it as an `httpOnly` cookie. All endpoints except register, login and logout need that cookie or a `Authorization: Bearer <token>` header. If a request has both, the header is used.
+Login returns a token and also sets it as an `httpOnly` cookie. All endpoints except register, confirming the email, login and logout need that cookie or a `Authorization: Bearer <token>` header. If a request has both, the header is used.
 
 Outside local development the cookie is marked `Secure`, so it needs HTTPS. Set `Jwt__SecureCookie=false` to run over plain HTTP.
 
 | Area | Endpoints |
 |---|---|
-| Auth | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` |
+| Auth | `POST /api/auth/register`, `POST /api/auth/confirm-email`, `POST /api/auth/resend-confirmation`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` |
 | Projects | `/api/projects` |
 | Tickets | `/api/projects/{projectId}/tickets` |
 | My tickets | `GET /api/tickets/mine`, `GET /api/tickets/assigned` |

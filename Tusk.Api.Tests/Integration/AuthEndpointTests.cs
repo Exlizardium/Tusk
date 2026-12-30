@@ -62,12 +62,12 @@ namespace Tusk.Api.Tests.Integration
         }
 
         [Fact]
-        public async Task Login_AfterRegister_IssuesTokenWithUserIdAndCustomerRole()
+        public async Task Login_IssuesTokenWithUserIdAndRole()
         {
-            await _client.PostAsJsonAsync("/api/auth/register", NewRegistration());
-            var userId = await _factory.QueryAsync(db => db.Users.Select(u => u.Id).SingleAsync());
+            var user = await _factory.AddUserAsync("Customer");
+            var userId = user.Id;
 
-            var response = await LoginAsync("jane@test.local", TuskApiFactory.Password);
+            var response = await LoginAsync(user.Email!, TuskApiFactory.Password);
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             var auth = await response.Content.ReadFromJsonAsync<AuthResponseDto>();

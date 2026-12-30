@@ -1,11 +1,10 @@
 import { Alert, Button, Link as MuiLink, Stack, TextField, Typography } from '@mui/material'
 import { useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { errorMessage } from '../api/ApiError'
-import { useLogin, useRegister } from '../api/auth'
+import { useRegister } from '../api/auth'
 import { showApiError } from '../api/formErrors'
 import type { RegisterDto } from '../api/types'
-import { readReturnTo } from '../returnTo'
+import CheckEmail from '../components/CheckEmail'
 
 interface RegisterForm extends RegisterDto {
   confirmPassword: string
@@ -20,7 +19,6 @@ function RegisterPage() {
   const navigate = useNavigate()
   const { search } = useLocation()
   const registration = useRegister()
-  const login = useLogin()
   const {
     register,
     handleSubmit,
@@ -35,24 +33,12 @@ function RegisterPage() {
       await registration.mutateAsync({ firstName, lastName, email, password })
     } catch (error) {
       showApiError(error, setError, ['firstName', 'lastName', 'email', 'password'])
-      return
     }
-    login.mutate(
-      { email, password },
-      { onSuccess: () => navigate(readReturnTo(new URLSearchParams(search)), { replace: true }) },
-    )
   })
 
-  if (registration.isSuccess && login.isError) {
+  if (registration.isSuccess) {
     return (
-      <Stack spacing={2}>
-        <Alert severity="warning">
-          Your account was created, but we couldn't log you in. {errorMessage(login.error)}
-        </Alert>
-        <Button component={Link} to={{ pathname: '/login', search }} variant="contained">
-          Log in
-        </Button>
-      </Stack>
+      <CheckEmail email={registration.variables.email} onLogin={() => navigate({ pathname: '/login', search })} />
     )
   }
 
@@ -104,7 +90,7 @@ function RegisterPage() {
           error={!!errors.confirmPassword}
           helperText={errors.confirmPassword?.message}
         />
-        <Button type="submit" variant="contained" loading={isSubmitting || login.isPending}>
+        <Button type="submit" variant="contained" loading={isSubmitting}>
           Register
         </Button>
       </Stack>
