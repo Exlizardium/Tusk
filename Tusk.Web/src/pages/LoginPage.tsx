@@ -57,6 +57,11 @@ function LoginPage() {
           Log in
         </Button>
       </Stack>
+      <Typography variant="body2" sx={{ mb: 1 }}>
+        <MuiLink component={Link} to={{ pathname: '/forgot-password', search }}>
+          Forgot password?
+        </MuiLink>
+      </Typography>
       <Typography variant="body2">
         No account?{' '}
         <MuiLink component={Link} to={{ pathname: '/register', search }}>

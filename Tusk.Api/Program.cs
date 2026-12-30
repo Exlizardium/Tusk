@@ -119,7 +119,8 @@ builder.Services.AddAuthentication(options =>
             }
 
             return Task.CompletedTask;
-        }
+        },
+        OnTokenValidated = SessionValidator.ValidateAsync
     };
 });
 

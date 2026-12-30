@@ -2,7 +2,15 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import { ApiError, isUnauthorized } from './ApiError'
 import { api } from './client'
 import type { RoleType } from './enums'
-import type { ConfirmEmailDto, LoginDto, RegisterDto, ResendConfirmationDto, UserWithRoleDto } from './types'
+import type {
+  ConfirmEmailDto,
+  ForgotPasswordDto,
+  LoginDto,
+  RegisterDto,
+  ResendConfirmationDto,
+  ResetPasswordDto,
+  UserWithRoleDto,
+} from './types'
 
 export const currentUserQuery = queryOptions({
   queryKey: ['auth', 'me'],
@@ -36,6 +44,21 @@ export const confirmEmailQuery = (link: ConfirmEmailDto) =>
 export function useResendConfirmation() {
   return useMutation({
     mutationFn: (details: ResendConfirmationDto) => api.post('/api/auth/resend-confirmation', details),
+  })
+}
+
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: (details: ForgotPasswordDto) => api.post('/api/auth/forgot-password', details),
+  })
+}
+
+export function useResetPassword() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (details: ResetPasswordDto) => api.post('/api/auth/reset-password', details),
+    onSuccess: () => queryClient.removeQueries({ queryKey: currentUserQuery.queryKey }),
   })
 }
 

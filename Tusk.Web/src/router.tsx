@@ -13,12 +13,14 @@ import AdminUsersPage from './pages/AdminUsersPage'
 import AssignedTicketsPage from './pages/AssignedTicketsPage'
 import ConfirmEmailPage from './pages/ConfirmEmailPage'
 import ErrorPage from './pages/ErrorPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import LoginPage from './pages/LoginPage'
 import MyTicketsPage from './pages/MyTicketsPage'
 import NotFoundPage from './pages/NotFoundPage'
 import ProjectsPage from './pages/ProjectsPage'
 import QueuePage from './pages/QueuePage'
 import RegisterPage from './pages/RegisterPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
 import TicketListPage from './pages/TicketListPage'
 
 const loadCreateTicketPage = async () => (await import('./pages/CreateTicketPage')).default
@@ -36,11 +38,15 @@ export const createRoutes = (queryClient: QueryClient): RouteObject[] => [
         children: [
           { path: 'login', Component: LoginPage },
           { path: 'register', Component: RegisterPage },
+          { path: 'forgot-password', Component: ForgotPasswordPage },
         ],
       },
       {
         Component: AuthLayout,
-        children: [{ path: 'confirm-email', Component: ConfirmEmailPage }],
+        children: [
+          { path: 'confirm-email', Component: ConfirmEmailPage },
+          { path: 'reset-password', Component: ResetPasswordPage },
+        ],
       },
       {
         Component: AppLayout,

@@ -36,7 +36,7 @@ namespace Tusk.Api.Services.Implementations
         public async Task SendConfirmationAsync(ApplicationUser user)
         {
             var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-            var link = $"{_appUrl}/confirm-email#userId={Uri.EscapeDataString(user.Id)}&token={Uri.EscapeDataString(token)}";
+            var link = CreateLink("confirm-email", user, token);
 
             _emailQueue.Enqueue(new EmailMessage(
                 user.Email!,
@@ -51,5 +51,27 @@ namespace Tusk.Api.Services.Implementations
                 The link works for 24 hours. If you didn't create an account, you can ignore this email.
                 """));
         }
+
+        public async Task SendPasswordResetAsync(ApplicationUser user)
+        {
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var link = CreateLink("reset-password", user, token);
+
+            _emailQueue.Enqueue(new EmailMessage(
+                user.Email!,
+                "Set a new password for Tusk",
+                $"""
+                Hi,
+
+                Someone asked for a new password for your Tusk account. Open this link to choose one:
+
+                {link}
+
+                The link works once, for 24 hours. If this wasn't you, you can ignore this email. Your password stays the same.
+                """));
+        }
+
+        private string CreateLink(string page, ApplicationUser user, string token) =>
+            $"{_appUrl}/{page}#userId={Uri.EscapeDataString(user.Id)}&token={Uri.EscapeDataString(token)}";
     }
 }

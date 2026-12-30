@@ -1,17 +1,13 @@
 import { Alert, Button, Link as MuiLink, Stack, TextField, Typography } from '@mui/material'
-import { useForm } from 'react-hook-form'
+import { FormProvider, useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useRegister } from '../api/auth'
 import { showApiError } from '../api/formErrors'
 import type { RegisterDto } from '../api/types'
 import CheckEmail from '../components/CheckEmail'
+import NewPasswordFields, { type NewPasswordForm } from '../components/NewPasswordFields'
 
-interface RegisterForm extends RegisterDto {
-  confirmPassword: string
-}
-
-const PASSWORD_RULES =
-  'Use at least 6 characters, with an uppercase letter, a lowercase letter, a number and a symbol.'
+type RegisterForm = RegisterDto & NewPasswordForm
 
 const nameLength = { value: 100, message: 'Use at most 100 characters.' }
 
@@ -19,14 +15,15 @@ function RegisterPage() {
   const navigate = useNavigate()
   const { search } = useLocation()
   const registration = useRegister()
+  const form = useForm<RegisterForm>({
+    defaultValues: { firstName: '', lastName: '', email: '', password: '', confirmPassword: '' },
+  })
   const {
     register,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<RegisterForm>({
-    defaultValues: { firstName: '', lastName: '', email: '', password: '', confirmPassword: '' },
-  })
+  } = form
 
   const onSubmit = handleSubmit(async ({ firstName, lastName, email, password }) => {
     try {
@@ -43,7 +40,7 @@ function RegisterPage() {
   }
 
   return (
-    <>
+    <FormProvider {...form}>
       <Typography variant="h6" component="h1" gutterBottom>
         Register
       </Typography>
@@ -71,25 +68,7 @@ function RegisterPage() {
           error={!!errors.email}
           helperText={errors.email?.message}
         />
-        <TextField
-          {...register('password', { required: 'Enter a password.', deps: 'confirmPassword' })}
-          label="Password"
-          type="password"
-          autoComplete="new-password"
-          error={!!errors.password}
-          helperText={errors.password?.type === 'server' ? PASSWORD_RULES : errors.password?.message}
-        />
-        <TextField
-          {...register('confirmPassword', {
-            required: 'Enter the password again.',
-            validate: (value, form) => value === form.password || "The passwords don't match.",
-          })}
-          label="Confirm password"
-          type="password"
-          autoComplete="new-password"
-          error={!!errors.confirmPassword}
-          helperText={errors.confirmPassword?.message}
-        />
+        <NewPasswordFields />
         <Button type="submit" variant="contained" loading={isSubmitting}>
           Register
         </Button>
@@ -100,7 +79,7 @@ function RegisterPage() {
           Log in
         </MuiLink>
       </Typography>
-    </>
+    </FormProvider>
   )
 }
 

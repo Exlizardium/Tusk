@@ -7,6 +7,7 @@ using System.Security.Claims;
 using System.Text;
 using Tusk.Api.Dtos.Admin;
 using Tusk.Api.Dtos.Auth;
+using Tusk.Api.Middleware;
 using Tusk.Api.Models;
 using Tusk.Api.Models.Enums;
 using Tusk.Api.Services.Interfaces;
@@ -90,7 +91,7 @@ namespace Tusk.Api.Controllers
         public async Task<IActionResult> ResendConfirmation([FromBody] ResendConfirmationDto dto)
         {
             if (!_accountEmails.TryStartCooldown(dto.Email))
-                return StatusCode(StatusCodes.Status429TooManyRequests, "We've just sent you an email. Give it a minute, and check your spam folder too.");
+                return EmailJustSent();
 
             var user = await _userManager.FindByEmailAsync(dto.Email);
 
@@ -99,6 +100,47 @@ namespace Tusk.Api.Controllers
 
             return NoContent();
         }
+
+        [HttpPost("forgot-password")]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
+        {
+            if (!_accountEmails.TryStartCooldown(dto.Email))
+                return EmailJustSent();
+
+            var user = await _userManager.FindByEmailAsync(dto.Email);
+
+            if (user != null)
+                await _accountEmails.SendPasswordResetAsync(user);
+
+            return NoContent();
+        }
+
+        [HttpPost("reset-password")]
+        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
+        {
+            const string brokenLink = "This link doesn't work anymore. Ask for a new one.";
+
+            var user = await _userManager.FindByIdAsync(dto.UserId);
+
+            if (user == null)
+                return BadRequest(brokenLink);
+
+            user.EmailConfirmed = true;
+            user.LockoutEnd = null;
+            user.AccessFailedCount = 0;
+
+            var result = await _userManager.ResetPasswordAsync(user, dto.Token, dto.Password);
+
+            if (result.Succeeded)
+                return NoContent();
+
+            return result.Errors.Any(error => error.Code.StartsWith("Password"))
+                ? BadRequest(result.Errors)
+                : BadRequest(brokenLink);
+        }
+
+        private ObjectResult EmailJustSent() =>
+            StatusCode(StatusCodes.Status429TooManyRequests, "We've just sent you an email. Give it a minute, and check your spam folder too.");
 
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginDto dto)
@@ -163,7 +205,8 @@ namespace Tusk.Api.Controllers
             var claims = new List<Claim>
             {
                 new Claim(ClaimTypes.NameIdentifier, user.Id),
-                new Claim(ClaimTypes.Email, user.Email!)
+                new Claim(ClaimTypes.Email, user.Email!),
+                new Claim(SessionValidator.SecurityStampClaim, user.SecurityStamp!)
             };
 
             foreach (var role in roles)

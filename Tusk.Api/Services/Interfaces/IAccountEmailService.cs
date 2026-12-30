@@ -6,5 +6,6 @@ namespace Tusk.Api.Services.Interfaces
     {
         bool TryStartCooldown(string email);
         Task SendConfirmationAsync(ApplicationUser user);
+        Task SendPasswordResetAsync(ApplicationUser user);
     }
 }

@@ -36,6 +36,16 @@ export interface ResendConfirmationDto {
   email: string
 }
 
+export interface ForgotPasswordDto {
+  email: string
+}
+
+export interface ResetPasswordDto {
+  userId: string
+  token: string
+  password: string
+}
+
 export interface AuthResponseDto {
   token: string
   expiration: IsoDateString
