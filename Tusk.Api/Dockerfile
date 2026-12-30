@@ -24,7 +24,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app ./
-RUN mkdir -p /data/attachments && chown app:app /data/attachments
+RUN mkdir -p /data/attachments /data/keys \
+    && chown app:app /data/attachments /data/keys \
+    && chmod 700 /data/keys
 
 USER app
 EXPOSE 8080
