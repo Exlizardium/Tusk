@@ -284,10 +284,13 @@ describe('files', () => {
   it('uploads right away, waits for it, and sends files without any text', async () => {
     const store = mockMessages()
     const calls = mockUploads(attachment('a'), attachment('b'))
+    let finishUploads = () => {}
+    calls.holdUntil = new Promise((resolve) => (finishUploads = resolve))
     renderPage()
 
     await choose(file('a.txt'), file('b.txt'))
     expect(send()).toBeDisabled()
+    finishUploads()
     await waitFor(() => expect(send()).toBeEnabled())
     pressEnter(await box())
 

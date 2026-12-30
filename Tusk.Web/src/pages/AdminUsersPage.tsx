@@ -35,7 +35,7 @@ function AdminUsersPage() {
         Manage users
       </Typography>
       <Typography color="textSecondary" sx={{ mb: 3 }}>
-        A new role fully applies once that person logs in again.
+        A new role applies right away.
       </Typography>
       <UserFilters />
       {!data && !error && <Loading />}
