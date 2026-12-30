@@ -89,6 +89,15 @@ export interface SetUserRoleDto {
   role: RoleType
 }
 
+export interface UploadUsageDto {
+  userId: string
+  fullName: string
+  email: string
+  usedBytes: number
+  limitBytes: number
+  doubledUntil: IsoDateString | null
+}
+
 export interface UserQueryParams extends PageQueryParams {
   search?: string
   role?: RoleType

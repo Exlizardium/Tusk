@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
 using Tusk.Api.Dtos.Attachments;
+using Tusk.Api.Services;
 using Tusk.Api.Services.Interfaces;
 
 namespace Tusk.Api.Controllers
@@ -14,8 +15,7 @@ namespace Tusk.Api.Controllers
     {
         public const string UnavailableMessage = "One of the files is no longer available. Remove it and add it again.";
 
-        private const int MaxFileSize = 10 * 1024 * 1024;
-        private const int MaxRequestSize = MaxFileSize + 1024 * 1024;
+        private const int MaxRequestSize = UploadLimits.MaxFileSize + 1024 * 1024;
         private const int MaxFileNameLength = 255;
 
         private static readonly Dictionary<string, string> ContentTypes = new(StringComparer.OrdinalIgnoreCase)
@@ -70,10 +70,13 @@ namespace Tusk.Api.Controllers
             if (file.Length == 0)
                 return BadRequest("That file is empty.");
 
-            if (file.Length > MaxFileSize)
+            if (file.Length > UploadLimits.MaxFileSize)
                 return BadRequest("That file is too big. Use files up to 10 MB.");
 
             var attachment = await _attachmentService.SaveAsync(fileName, contentType, file, GetUserId(), cancellationToken);
+            if (attachment == null)
+                return StatusCode(StatusCodes.Status429TooManyRequests,
+                    "This file would go over your daily upload limit. Try again later, or ask an admin for more space.");
 
             return CreatedAtAction(nameof(Download), new { id = attachment.Id }, attachment);
         }

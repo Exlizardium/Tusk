@@ -136,6 +136,8 @@ namespace Tusk.Api.Data
                     .HasMaxLength(100)
                     .IsRequired();
 
+                entity.HasIndex(a => new { a.UploadedById, a.CreatedAt });
+
                 entity.HasOne(a => a.UploadedBy)
                     .WithMany()
                     .HasForeignKey(a => a.UploadedById)

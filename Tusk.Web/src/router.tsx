@@ -9,6 +9,7 @@ import AdminLayout from './layouts/AdminLayout'
 import AppLayout from './layouts/AppLayout'
 import AuthLayout from './layouts/AuthLayout'
 import AdminProjectsPage from './pages/AdminProjectsPage'
+import AdminUploadsPage from './pages/AdminUploadsPage'
 import AdminUsersPage from './pages/AdminUsersPage'
 import AssignedTicketsPage from './pages/AssignedTicketsPage'
 import ConfirmEmailPage from './pages/ConfirmEmailPage'
@@ -86,6 +87,7 @@ export const createRoutes = (queryClient: QueryClient): RouteObject[] => [
                     children: [
                       { path: 'projects', Component: AdminProjectsPage },
                       { path: 'users', Component: AdminUsersPage },
+                      { path: 'uploads', Component: AdminUploadsPage },
                     ],
                   },
                 ],

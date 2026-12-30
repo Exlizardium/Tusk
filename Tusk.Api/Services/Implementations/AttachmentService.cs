@@ -11,21 +11,28 @@ namespace Tusk.Api.Services.Implementations
     {
         private readonly AppDbContext _context;
         private readonly IFileStorage _storage;
+        private readonly IUploadLimitService _uploadLimits;
         private readonly ILogger<AttachmentService> _logger;
 
-        public AttachmentService(AppDbContext context, IFileStorage storage, ILogger<AttachmentService> logger)
+        public AttachmentService(AppDbContext context, IFileStorage storage, IUploadLimitService uploadLimits, ILogger<AttachmentService> logger)
         {
             _context = context;
             _storage = storage;
+            _uploadLimits = uploadLimits;
             _logger = logger;
         }
 
         public static Expression<Func<Attachment, bool>> IsUnsentBy(string userId) =>
             a => a.TicketId == null && a.CommentId == null && a.UploadedById == userId;
 
-        public async Task<AttachmentDto> SaveAsync(
+        public async Task<AttachmentDto?> SaveAsync(
             string fileName, string contentType, IFormFile file, string userId, CancellationToken cancellationToken)
         {
+            await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+
+            if (!await _uploadLimits.LockAndCheckAsync(userId, file.Length, cancellationToken))
+                return null;
+
             var attachment = new Attachment
             {
                 Id = Guid.CreateVersion7(),
@@ -43,6 +50,7 @@ namespace Tusk.Api.Services.Implementations
 
             _context.Attachments.Add(attachment);
             await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
 
             return new AttachmentDto
             {

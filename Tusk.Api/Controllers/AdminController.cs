@@ -8,6 +8,7 @@ using Tusk.Api.Dtos.Admin;
 using Tusk.Api.Dtos.Common;
 using Tusk.Api.Models;
 using Tusk.Api.Models.Enums;
+using Tusk.Api.Services.Interfaces;
 
 namespace Tusk.Api.Controllers
 {
@@ -21,12 +22,18 @@ namespace Tusk.Api.Controllers
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly RoleManager<IdentityRole> _roleManager;
         private readonly AppDbContext _context;
+        private readonly IUploadLimitService _uploadLimits;
 
-        public AdminController(UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager, AppDbContext context)
+        public AdminController(
+            UserManager<ApplicationUser> userManager,
+            RoleManager<IdentityRole> roleManager,
+            AppDbContext context,
+            IUploadLimitService uploadLimits)
         {
             _userManager = userManager;
             _roleManager = roleManager;
             _context = context;
+            _uploadLimits = uploadLimits;
         }
 
         [HttpPut("users/{userId}/role")]
@@ -80,6 +87,19 @@ namespace Tusk.Api.Controllers
                 Email = user.Email!,
                 Role = dto.Role
             });
+        }
+
+        [HttpGet("upload-usage")]
+        public async Task<IActionResult> GetUsersAtUploadLimit()
+        {
+            return Ok(await _uploadLimits.GetUsersAtLimitAsync());
+        }
+
+        [HttpPut("users/{userId}/double-upload-limit")]
+        public async Task<IActionResult> DoubleUploadLimit(string userId)
+        {
+            var usage = await _uploadLimits.DoubleLimitAsync(userId);
+            return usage == null ? NotFound("This user no longer exists.") : Ok(usage);
         }
 
         private async Task ReturnTicketsToQueueAsync(string userId)

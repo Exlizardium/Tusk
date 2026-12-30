@@ -210,6 +210,9 @@ namespace Tusk.Api.Migrations
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("boolean");
 
+                    b.Property<DateTime?>("UploadLimitDoubledUntil")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("UserName")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
@@ -263,7 +266,7 @@ namespace Tusk.Api.Migrations
 
                     b.HasIndex("TicketId");
 
-                    b.HasIndex("UploadedById");
+                    b.HasIndex("UploadedById", "CreatedAt");
 
                     b.ToTable("Attachments");
                 });
